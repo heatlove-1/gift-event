@@ -321,6 +321,11 @@ body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:
 .voice.on{background:linear-gradient(180deg,#ef3d52,#c01b31);border-color:transparent}
 body.scr .caster p{font-size:clamp(18px,2vw,26px)}
 @media(max-width:600px){.camtag{display:none}.caster{left:8px;bottom:8px;max-width:94%;padding:8px 10px 8px 8px}.caster .mic{width:30px;height:30px;font-size:16px}.voice{top:8px;right:8px;font-size:12px;min-height:30px}}
+.scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.scene{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:86px;padding:12px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.scene span{font-size:24px;line-height:1}.scene b{font-size:15px;margin-top:4px}.scene small{font-size:12px;color:var(--mut);font-weight:500}
+.scene:hover{border-color:var(--gold2)}.scene.on{border-color:var(--red);background:linear-gradient(180deg,#fff5f6,var(--card));box-shadow:0 0 0 3px rgba(217,36,59,.12)}
+.scene.armed{background:var(--ink);color:var(--bg)}.scene.armed small{color:var(--bg)}
 @media(max-width:600px){.hd{padding-block:16px 12px}.card{padding:18px}.stage{border-radius:24px}}
 </style>
 
@@ -336,7 +341,7 @@ function DemoServer(SpreadsheetApp, CacheService, LockService, Utilities, Script
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀' };
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
@@ -424,6 +429,7 @@ function build_() {
   W.forEach(w => { used[String(w[1])] = (used[String(w[1])] || 0) + 1; });
   return {
     title: st.title || DEF.title,
+    unit: st.unit || DEF.unit,
     phase: st.phase || 'lobby',
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
@@ -521,7 +527,8 @@ function adminSave(pin, cfg) {
   const seen = {};
   const cohorts = (cfg.cohorts || []).map(x => clean_(x, 12).replace(/,/g, ' ')).filter(x => x && !seen[x] && (seen[x] = 1)).slice(0, 20);
   if (!cohorts.length) throw new Error('팀을 1개 이상 입력해 주세요.');
-  put_({ title: clean_(cfg.title, 40) || DEF.title, cohorts: cohorts.join(',') });
+  const unit = clean_(cfg.unit, 6).replace(/[,\s]/g, '');
+  put_(Object.assign({ title: clean_(cfg.title, 40) || DEF.title, cohorts: cohorts.join(',') }, unit ? { unit: unit } : {}));
   const g = sh_(SH.G);
   if (g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).clearContent();
   const gs = (cfg.gifts || []).map(x => [clean_(x.name, 30), Math.max(0, Math.min(999, Math.floor(Number(x.qty)) || 1))]).filter(x => x[0]).slice(0, 50);
@@ -861,6 +868,11 @@ let myTaps = 0, sent = 0, tapRound = '', lastDraw = '', busy = false, adminBuilt
 try { me = JSON.parse(store.get('gift.me') || 'null'); } catch (e) {}
 try { pin = sessionStorage.getItem('gift.pin') || ''; } catch (e) {}
 const now = () => Date.now() + off;
+/* 팀을 부르는 말(모둠·반·기수·팀·조…)과 조사 */
+const hasJong = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(w); };
+const J = (w, a, b) => w + (hasJong(w) ? a : b);
+const UNIT = () => (S && S.unit) || '팀';
+const Uro = () => { const w = UNIT(), c = w.slice(-1).charCodeAt(0); return w + (hasJong(w) && (c - 0xAC00) % 28 !== 8 ? '으로' : '로'); };
 
 /* ---------- 서버 연결 ---------- */
 let Demo = null, DemoG = null;
@@ -951,7 +963,7 @@ function render() {
   document.body.className = mode === 'screen' ? 'scr' : mode === 'admin' ? 'adm' : 'play';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   $('#title').textContent = S.title; document.title = S.title;
-  $('#stat').textContent = `참가 ${S.total}명 · ${S.cohorts.length}개 팀 · 선물 ${S.gifts.reduce((a, g) => a + g.left, 0)}개 남음`;
+  $('#stat').textContent = `참가 ${S.total}명 · ${S.cohorts.length}개 ${UNIT()} · 선물 ${S.gifts.reduce((a, g) => a + g.left, 0)}개 남음`;
   renderJoin(); renderStage(); renderStand(); renderBoard(); renderGifts(); renderAdmin();
   if (Arena) Arena.update(S, me);
 }
@@ -960,7 +972,7 @@ function renderJoin() {
   $('#join').hidden = !show || !!me;
   $('#mebox').hidden = !show || !me;
   const soloF = S.format && S.format.type === 'solo';
-  $('#cLbl').textContent = soloF ? '팀 (선택 · 개인전이라 안 골라도 돼요)' : '우리 팀';
+  $('#cLbl').textContent = soloF ? '소속 (선택 · 개인전이라 안 골라도 돼요)' : `우리 ${UNIT()}`; $('#tap').setAttribute('aria-label', `우리 ${UNIT()} 응원 탭`);
   const key = S.cohorts.map(c => c.name).join('|') + pickC;
   if (key !== chipKey) {
     chipKey = key;
@@ -989,10 +1001,10 @@ function renderStage() {
     const myC = me && cohortOf(me.cohort);
     if (t < r.startAt) setStage(`<p class="kick">${r.of > 1 ? `${r.of}판 중 ${r.no}판째 · ` : ''}응원 배틀 ${r.secs}초</p><div class="disp huge" id="cd"></div><p class="sub">준비! 시작하면 버튼을 마구 누르세요</p>`);
     else if (t <= r.endAt) {
-      setStage(`<p class="kick">${r.of > 1 ? `${r.no}판째 · ` : ''}남은 시간</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="cd"></div>`, r.type === 'solo' ? `<p class="sub">개인전! <b>각자 탭 수</b>로 겨뤄요. 상위 8명이 썰매를 타요.</p>${mode === 'play' && me ? '<p class="kick" id="myRank"></p>' : ''}` : `<p class="sub">팀별 <b>1인당 평균 탭 수</b>로 겨뤄요. 인원이 적어도 불리하지 않아요.</p>`);
+      setStage(`<p class="kick">${r.of > 1 ? `${r.no}판째 · ` : ''}남은 시간</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="cd"></div>`, r.type === 'solo' ? `<p class="sub">개인전! <b>각자 탭 수</b>로 겨뤄요. 상위 8명이 썰매를 타요.</p>${mode === 'play' && me ? '<p class="kick" id="myRank"></p>' : ''}` : `<p class="sub">${UNIT()}별 <b>1인당 평균 탭 수</b>로 겨뤄요. 인원이 적어도 불리하지 않아요.</p>`);
       showTap = mode === 'play' && !!me;
       if (showTap && myC) $('#tap').style.background = col(myC.i);
-    } else setStage(`<p class="kick">배틀 종료</p><div class="disp mid">결과 집계 중!</div><p class="sub">잠시 후 ${r.type === 'solo' ? '1등이' : '우승 팀이'} 자동으로 발표돼요.</p>`);
+    } else setStage(`<p class="kick">배틀 종료</p><div class="disp mid">결과 집계 중!</div><p class="sub">잠시 후 ${r.type === 'solo' ? '1등이' : '우승 ' + J(UNIT(), '이', '가')} 자동으로 발표돼요.</p>`);
   } else if (p === 'result' && S.result && S.result.solo) {
     const R = S.result, multi = R.of > 1, tot = {};
     (R.standings || []).forEach(x => { tot[x.key] = x.total; });
@@ -1029,8 +1041,8 @@ function renderStage() {
       : `<span class="gift">${esc(d.gift)}</span><div class="disp huge">${esc(d.name)}</div><p class="kick">${esc(d.cohort)} · 축하합니다!</p>`);
   } else {
     const qr = mode === 'screen' && S.url;
-    setStage(`<p class="kick">곧 시작해요</p><div class="disp mid">${isSolo() ? '개인전이에요!<br>이름으로 입장하세요' : '이름을 적고<br>우리 팀으로 입장하세요'}</div>`,
-      qr ? `<div class="qr" id="qr"></div><p class="url">${esc(S.url)}</p>` : `<p class="sub">${isSolo() ? '버튼을 가장 많이 누른 사람에게 선물 추첨 기회가 더 돌아가요.' : '응원 배틀에서 이긴 팀에게 선물 추첨 기회가 더 돌아가요.'}</p>`);
+    setStage(`<p class="kick">곧 시작해요</p><div class="disp mid">${isSolo() ? '개인전이에요!<br>이름으로 입장하세요' : `이름을 적고<br>우리 ${Uro()} 입장하세요`}</div>`,
+      qr ? `<div class="qr" id="qr"></div><p class="url">${esc(S.url)}</p>` : `<p class="sub">${isSolo() ? '버튼을 가장 많이 누른 사람에게 선물 추첨 기회가 더 돌아가요.' : `응원 배틀에서 이긴 ${UNIT()}에게 선물 추첨 기회가 더 돌아가요.`}</p>`);
     if (qr && !$('#qr').dataset.done && window.QRCode) { $('#qr').dataset.done = 1; new QRCode($('#qr'), { text: S.url, width: 360, height: 360 }); }
   }
   $('#tap').hidden = !showTap;
@@ -1057,7 +1069,7 @@ function renderBoard() {
     return;
   }
 
-  $('#bdT').textContent = live ? '응원 게이지 (1인당 탭)' : '팀별 출석';
+  $('#bdT').textContent = live ? '응원 게이지 (1인당 탭)' : `${UNIT()}별 출석`;
   const val = c => live ? c.avg : c.present;
   const max = Math.max(1, ...S.cohorts.map(val));
   $('#board').innerHTML = S.cohorts.length ? S.cohorts.map(c => `<div class="row${me && me.cohort === c.name ? ' me' : ''}">
@@ -1065,7 +1077,7 @@ function renderBoard() {
     <div class="bar"><b style="width:${val(c) / max * 100}%;background:${col(c.i)}"></b></div>
     <span class="v">${val(c)}${live ? '' : '명'}</span>
     <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}탭` : (Arena ? '🛷 ' + esc(Arena.cast(c.i)) : '')}${c.wins ? ` · 배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
-    : '<p class="empty">진행 화면에서 팀을 등록해 주세요.</p>';
+    : `<p class="empty">진행 화면에서 ${J(UNIT(), '을', '를')} 등록해 주세요.</p>`;
 }
 function renderStand() {
   const m = S.match, card = $('#stCard');
@@ -1533,7 +1545,7 @@ const Arena = (() => {
     if (!act.length) return;
     const nm = s => s.name;
     const rk = [...act].sort((a, c) => c.val - a.val);
-    if (srv < b.s) { if (!saidIntro && b.s - srv < 3500) { saidIntro = true; const r = pick(act); say(`선수 입장! ${solo_ ? '오늘의 출전자' : '모두 ' + act.length + '개 팀'}, ${nm(r)}의 ${r.an}${jong(r.an) ? '이' : '가'} 몸을 풉니다!`); } return; }
+    if (srv < b.s) { if (!saidIntro && b.s - srv < 3500) { saidIntro = true; const r = pick(act); say(`선수 입장! ${solo_ ? '오늘의 출전자' : '모두 ' + act.length + '개 ' + UNIT()}, ${nm(r)}의 ${r.an}${jong(r.an) ? '이' : '가'} 몸을 풉니다!`); } return; }
     if (srv > b.e || srv < nextSay) return;
     nextSay = srv + 3300 + Math.random() * 1500;
     const L = rk[0], S2 = rk[1], last = rk[rk.length - 1];
@@ -1547,7 +1559,7 @@ const Arena = (() => {
       else opts.push(() => `${nm(S2)}, ${fmtN(gap)} 차이로 바짝 추격 중!`);
     }
     if (gain && gain.d > 0 && act.length > 1) opts.push(() => `${ig(nm(gain.s))} 엄청난 스퍼트! 방금 ${fmtN(gain.d)} 올렸어요!`);
-    if (last && act.length > 2 && last !== L) opts.push(() => `${nm(last)}의 ${last.an}, 아직 포기하지 않았어요! 응원 더 크게!`, () => `${nm(last)} 팀 여러분, 지금 버튼을 더 세게 누르세요!`);
+    if (last && act.length > 2 && last !== L) opts.push(() => `${nm(last)}의 ${last.an}, 아직 포기하지 않았어요! 응원 더 크게!`, () => `${nm(last)} 여러분, 지금 버튼을 더 세게 누르세요!`);
     const r1 = pick(act); if (ANIM_LINE[r1.an]) opts.push(() => ANIM_LINE[r1.an](nm(r1)));
     const r2 = pick(act); if (RIDE_LINE[r2.rd]) opts.push(() => RIDE_LINE[r2.rd](nm(r2)));
     opts.push(() => `관중석 열기가 뜨겁습니다! 손가락이 보이지 않아요!`, () => `남은 시간 ${Math.max(0, Math.ceil((b.e - srv) / 1000))}초! 아직 뒤집을 수 있어요!`);
@@ -1680,7 +1692,7 @@ const Arena = (() => {
       if (!said.go && srv >= battle.s && srv < battle.s + 1500) { said.go = 1; callout('출발!', '#2b9348'); say(pick(['출발했습니다! 모두 버튼을 마구 누르세요!', '경기 시작! 썰매들이 일제히 튀어 나갑니다!', '탕! 출발! 눈보라를 가르며 달려갑니다!'])); nextSay = srv + 3500; }
       if (!said.half && srv >= (battle.s + battle.e) / 2 && srv < battle.e) { said.half = 1; const l = sleds.find(s => s.lead); if (l) callout(`반환점! 선두는 ${l.name}`, l.color); }
       if (!said.last && srv >= battle.e - 5000 && srv < battle.e) { said.last = 1; callout('마지막 5초!'); }
-      if (!said.end && srv >= battle.e && srv < battle.e + 2000) { said.end = 1; callout('그만! 결과 집계 중', '#1c1215'); say('경기 종료! 과연 우승은 어느 팀일까요? 결과를 집계합니다!'); }
+      if (!said.end && srv >= battle.e && srv < battle.e + 2000) { said.end = 1; callout('그만! 결과 집계 중', '#1c1215'); say(`경기 종료! 과연 우승은 어느 ${UNIT()}일까요? 결과를 집계합니다!`); }
       if (!said.goal && leader && leader.x >= FIN - 1.4 && srv < battle.e) { said.goal = 1; callout(`${leader.name} 결승선 통과!`, leader.color); firework(FIN, 6, leader.z, 60, 6); }
     }
     if (opened && now - opened < 10000 && now - lastFw > 520) { lastFw = now; firework(FIN + 3 + Math.random() * 10, 9 + Math.random() * 7, (Math.random() - .5) * (sleds.length * LW + 10), 55, 6); }
@@ -1809,12 +1821,16 @@ function renderAdmin() {
     }
     return;
   }
+  if (adminBuilt && box.dataset.unit !== UNIT()) { adminBuilt = false; }
   if (!adminBuilt) {
     adminBuilt = true; box.dataset.v = 'ctl';
+    box.dataset.unit = UNIT();
     box.innerHTML = `<h2>진행 콘솔</h2>
+<h3>어떤 자리에서 쓰나요? <span class="note">누르면 제목·팀 이름·경기 방식이 한 번에 맞춰져요</span></h3>
+<div class="scenes">${SCENES.map((x, i) => `<button data-scene="${i}" class="scene${(S.unit || '팀') === x.unit && (x.solo ? 1 : 0) === (S.format.type === 'solo' ? 1 : 0) ? ' on' : ''}"><span>${x.ic}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
 <h3>1. 경기 방식</h3>
-<div class="btns"><select id="fT" aria-label="게임 종류"><option value="team">팀 대항</option><option value="solo">개인전</option></select><select id="fR" aria-label="판 수"><option value="1">단판</option><option value="2">2판</option><option value="3">3판</option><option value="5">5판</option></select><input id="fP" aria-label="등수별 점수" placeholder="10,8,6,5,4,3,2,1" style="flex:2 1 200px;width:auto"><button data-a="fmt" class="pri">적용하고 새 경기</button></div>
-<p class="note">개인전은 각자 탭 수로 순위를 매기고, 상위 8명이 썰매를 타요. 등수별 점수를 1위부터 쉼표로 적어요. 여러 판이면 판마다 받은 점수를 더한 총점으로 최종 우승을 가려요(동점이면 판 우승 많은 팀).</p>
+<div class="btns"><select id="fT" aria-label="게임 종류"><option value="team">${UNIT()} 대항</option><option value="solo">개인전</option></select><select id="fR" aria-label="판 수"><option value="1">단판</option><option value="2">2판</option><option value="3">3판</option><option value="5">5판</option></select><input id="fP" aria-label="등수별 점수" placeholder="10,8,6,5,4,3,2,1" style="flex:2 1 200px;width:auto"><button data-a="fmt" class="pri">적용하고 새 경기</button></div>
+<p class="note">개인전은 각자 탭 수로 순위를 매기고, 상위 8명이 썰매를 타요. 등수별 점수를 1위부터 쉼표로 적어요. 여러 판이면 판마다 받은 점수를 더한 총점으로 최종 우승을 가려요(동점이면 판 우승 많은 ${UNIT()}).</p>
 <p class="note" id="mStat"></p><p class="note" id="fHint" style="color:var(--red);font-weight:700"></p>
 <h3>2. 경기 진행</h3>
 <div class="btns"><select id="secs" aria-label="배틀 시간" style="flex:0 1 120px"><option value="10">10초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
@@ -1827,22 +1843,23 @@ function renderAdmin() {
 <label class="chk"><input type="checkbox" id="autoAw" checked> 최종 결과가 나오면 순위별 선물 자동 지급</label>
 <p class="note" id="pzBasis"></p>
 <datalist id="giftNames"></datalist>
-<h3>4. 추가 추첨 <span class="note">(순위와 별개로 깜짝 추첨)</span></h3><div class="btns"><select id="gsel" aria-label="선물"></select><select id="dmode" aria-label="추첨 방식"><option value="champ" id="dChamp">우승 팀 안에서</option><option value="weighted">점수만큼 확률 가중</option><option value="all">전체 균등</option></select><button data-a="draw" class="pri">추첨!</button></div>
+<h3>4. 추가 추첨 <span class="note">(순위와 별개로 깜짝 추첨)</span></h3><div class="btns"><select id="gsel" aria-label="선물"></select><select id="dmode" aria-label="추첨 방식"><option value="champ" id="dChamp">우승 ${UNIT()} 안에서</option><option value="weighted">점수만큼 확률 가중</option><option value="all">전체 균등</option></select><button data-a="draw" class="pri">추첨!</button></div>
 <div class="btns" style="margin-top:8px"><button data-a="void">직전 당첨자 불참 처리</button></div>
 <p class="note">이미 당첨된 사람은 다시 뽑히지 않아요. 불참 처리하면 선물 수량이 돌아오고 그 사람은 이후 추첨에서 빠져요.</p>
 <h3>5. 설정</h3>
-<label>모임 이름<input id="cT" maxlength="40"></label>
-<p class="lbl">참여 팀 <span class="note">— 행사 당일에도 언제든 추가·삭제할 수 있어요</span></p>
+<label>모임 이름 (맨 위 제목)<input id="cT" maxlength="40"></label>
+<label>팀을 부르는 말 <span class="note">— 모둠, 반, 기수, 팀, 조, 부서, 동아리…</span><input id="cU" maxlength="6" list="unitList" placeholder="팀"></label><datalist id="unitList"><option value="모둠"><option value="반"><option value="기수"><option value="팀"><option value="조"><option value="부서"><option value="동아리"><option value="학년"></datalist>
+<p class="lbl">참여 ${UNIT()} <span class="note">— 행사 당일에도 언제든 추가·삭제할 수 있어요</span></p>
 <div id="cChips" class="chips edit"></div>
-<div class="btns"><input id="cAdd" maxlength="12" placeholder="예: 3반, 마케팅팀, 15기" style="flex:1 1 140px;width:auto"><button data-a="cadd">팀 추가</button><button data-a="cbulk">여러 개 한 번에</button></div>
-<div id="cBulk" hidden><label>여러 팀 한 번에 (예: 1~12기, 1~6반, 1~4조 — 뒤에 아무것도 없으면 1팀~12팀)<input id="cRange" placeholder="1~12기"></label><button data-a="crange">만들기</button></div>
+<div class="btns"><input id="cAdd" maxlength="12" placeholder="예: 3반, 마케팅팀, 15기" style="flex:1 1 140px;width:auto"><button data-a="cadd">${UNIT()} 추가</button><button data-a="cbulk">여러 개 한 번에</button></div>
+<div id="cBulk" hidden><label>여러 ${UNIT()} 한 번에 (예: 1~12기, 1~6반, 1~6모둠 — 숫자만 적으면 1${UNIT()}~12${UNIT()})<input id="cRange" placeholder="1~12기"></label><button data-a="crange">만들기</button></div>
 <label>선물 (한 줄에 하나: 선물명 / 수량)<textarea id="cG" rows="4"></textarea></label>
 <button data-a="save" class="pri">설정 저장</button>
 <h3>초기화</h3><div class="btns"><button data-a="rwins" class="warn">경기 점수·우승 기록</button><button data-a="rall" class="warn">참가자·당첨 전체</button></div>`;
     fillCfg(); fillFmt(); fillPz();
   }
   const m = S.match;
-  const tname = (m ? m.type : S.format.type) === 'solo' ? '개인전' : '팀 대항';
+  const tname = (m ? m.type : S.format.type) === 'solo' ? '개인전' : UNIT() + ' 대항';
   $('#mStat').textContent = tname + ' · ' + (!m || !m.results.length ? `${S.format.rounds === 1 ? '단판' : S.format.rounds + '판'} · 아직 시작 전` : m.done ? `${m.rounds}판 경기 끝 · 최종 우승 ${m.winner || '-'} · 배틀 시작을 누르면 새 경기가 시작돼요` : `${m.rounds}판 중 ${m.results.length}판 끝 · 다음은 ${m.results.length + 1}판째`);
   { const f = S.format, diff = $('#fT').value !== f.type || Number($('#fR').value) !== f.rounds;
     $('#fHint').textContent = diff ? '※ 바꾼 경기 방식은 배틀 시작(또는 적용하고 새 경기)을 누르면 적용돼요.' : ''; }
@@ -1855,13 +1872,37 @@ function renderAdmin() {
     if (nb.textContent !== lb) nb.textContent = lb;
     nb.disabled = !!running; }
   $('#giftNames').innerHTML = S.gifts.map(g => `<option value="${esc(g.name)}">`).join('');
-  $('#pzWho').textContent = isSolo() ? '개인전은 그 순위의 사람이 바로 받아요.' : '팀 대항은 그 순위 팀 안에서 받을 사람(개수만큼)을 무작위로 뽑아요.';
+  $('#pzWho').textContent = isSolo() ? '개인전은 그 순위의 사람이 바로 받아요.' : `${UNIT()} 대항은 그 순위 ${UNIT()} 안에서 받을 사람(개수만큼)을 무작위로 뽑아요.`;
   { const R = S.result, ok = R && S.phase !== 'battle';
     $('#pzBasis').textContent = !ok ? '배틀 결과를 확정하면 지급할 수 있어요.' : S.awarded === R.roundId ? '이 결과로는 이미 지급했어요.' : R.final && R.of > 1 ? `지급 기준: ${R.of}판 총점 최종 순위` : R.of > 1 ? `지급 기준: ${R.no}판 순위 (최종 순위로 주려면 마지막 판까지 끝낸 뒤 누르세요)` : '지급 기준: 이번 배틀 순위'; }
-  $('#dChamp').textContent = isSolo() ? '상위 10명 안에서' : '우승 팀 안에서';
+  $('#dChamp').textContent = isSolo() ? '상위 10명 안에서' : `우승 ${UNIT()} 안에서`;
   const sel = $('#gsel'), cur = sel.value;
   const opts = S.gifts.map(g => `<option value="${esc(g.name)}"${g.left ? '' : ' disabled'}>${esc(g.name)} (${g.left}개 남음)</option>`).join('');
   if (sel.dataset.k !== opts) { sel.innerHTML = opts; sel.dataset.k = opts; if (cur && S.gifts.some(g => g.name === cur && g.left)) sel.value = cur; else { const f = S.gifts.find(g => g.left); if (f) sel.value = f.name; } }
+}
+/* 쓰는 자리별 한 번에 맞추기 */
+const SCENES = [
+  { ic: '🏫', n: '학교 모둠 대항', d: '수업·학급 행사', unit: '모둠', title: '모둠 대항 썰매 레이스', teams: n => range(n || 6, '모둠') },
+  { ic: '🎒', n: '반 대항', d: '학년 행사·체육대회', unit: '반', title: '반 대항 썰매 레이스', teams: () => range(6, '반') },
+  { ic: '🎓', n: '기수 대항', d: '동문회·동기 모임', unit: '기수', title: '기수 대항 선물 대작전', teams: () => range(8, '기') },
+  { ic: '🏢', n: '팀·부서 대항', d: '회사·기관 송년회', unit: '팀', title: '팀 대항 선물 썰매 레이스', teams: () => ['기획팀', '운영팀', '지원팀', '홍보팀'] },
+  { ic: '🙋', n: '개인전', d: '모두가 각자 1등 도전', unit: '', title: '개인전 선물 썰매 레이스', solo: true }
+];
+function range(n, suf) { return Array.from({ length: n }, (_, i) => (i + 1) + suf); }
+async function applyScene(i, btn) {
+  const x = SCENES[i];
+  if (S.total > 0 && !btn.classList.contains('armed')) { const old = btn.innerHTML; btn.classList.add('armed'); btn.innerHTML = `<span>⚠️</span><b>한 번 더 누르면 적용</b><small>이미 들어온 ${S.total}명의 ${UNIT()}가 목록과 다를 수 있어요</small>`; setTimeout(() => { btn.classList.remove('armed'); btn.innerHTML = old; }, 4000); return; }
+  btn.disabled = true;
+  try {
+    const gifts = S.gifts.map(g => ({ name: g.name, qty: g.qty }));
+    const teams = x.teams ? x.teams() : S.cohorts.map(c => c.name);
+    let st = await api('adminSave', pin, { title: x.title, cohorts: teams.length ? teams : ['1팀'], gifts, unit: x.unit || UNIT() });
+    const pts = S.format.points, ro = S.format.rounds;
+    if ((x.solo ? 'solo' : 'team') !== S.format.type) st = await api('adminFormat', pin, ro, pts, x.solo ? 'solo' : 'team');
+    apply(st); adminBuilt = false; renderAdmin(); fillCfg(); fillFmt();
+    toast(`${x.ic} ${x.n}으로 맞췄어요. 아래 설정에서 이름을 더 고칠 수 있어요.`);
+  } catch (e) { toast(errMsg(e)); }
+  btn.disabled = false;
 }
 let draftP = [];
 function drawPz() {
@@ -1876,10 +1917,11 @@ function fillFmt() {
 }
 let draftC = [];
 function drawChips() {
-  $('#cChips').innerHTML = draftC.map((c, i) => `<button data-x="${i}" style="background:${col(i)};color:#fff;border-color:transparent" aria-label="${esc(c)} 삭제">${esc(c)} ×</button>`).join('') || '<span class="note">팀을 추가해 주세요.</span>';
+  $('#cChips').innerHTML = draftC.map((c, i) => `<button data-x="${i}" style="background:${col(i)};color:#fff;border-color:transparent" aria-label="${esc(c)} 삭제">${esc(c)} ×</button>`).join('') || `<span class="note">${J(UNIT(), '을', '를')} 추가해 주세요.</span>`;
 }
 function fillCfg() {
   $('#cT').value = S.title;
+  $('#cU').value = UNIT();
   draftC = S.cohorts.map(c => c.name); drawChips();
   $('#cG').value = S.gifts.map(g => `${g.name} / ${g.qty}`).join('\n');
 }
@@ -1887,7 +1929,7 @@ async function act(a, btn) {
   if (a === 'cadd') { const v = $('#cAdd').value.trim(); if (v && !draftC.includes(v)) { draftC.push(v); drawChips(); } $('#cAdd').value = ''; toast('추가했어요. 설정 저장을 눌러야 반영돼요.'); return; }
   if (a === 'pzadd') { const nx = draftP.length ? Math.max(...draftP.map(z => z.place)) + 1 : 1; draftP.push({ place: nx, gift: '', count: 1 }); drawPz(); const ins = $('#pzList').querySelectorAll('input[data-f=gift]'); ins[ins.length - 1].focus(); return; }
   if (a === 'cbulk') { $('#cBulk').hidden = !$('#cBulk').hidden; return; }
-  if (a === 'crange') { const m = $('#cRange').value.match(/(\d+)\s*[~\-]\s*(\d+)\s*([^\s\d]*)/); if (!m) return toast('1~12기처럼 입력해 주세요.'); const s = +m[1], e = +m[2], suf = m[3] || '팀'; if (e < s || e - s > 19) return toast('최대 20개까지 만들 수 있어요.'); draftC = []; for (let i = s; i <= e; i++) draftC.push(i + suf); drawChips(); toast('설정 저장을 눌러야 반영돼요.'); return; }
+  if (a === 'crange') { const m = $('#cRange').value.match(/(\d+)\s*[~\-]\s*(\d+)\s*([^\s\d]*)/); if (!m) return toast('1~12기처럼 입력해 주세요.'); const s = +m[1], e = +m[2], suf = m[3] || UNIT(); if (e < s || e - s > 19) return toast('최대 20개까지 만들 수 있어요.'); draftC = []; for (let i = s; i <= e; i++) draftC.push(i + suf); drawChips(); toast('설정 저장을 눌러야 반영돼요.'); return; }
   if ((a === 'rall' || a === 'rwins') && !btn.classList.contains('armed')) {
     const old = btn.textContent; btn.classList.add('armed'); btn.textContent = '한 번 더 누르면 실행';
     setTimeout(() => { btn.classList.remove('armed'); btn.textContent = old; }, 4000); return;
@@ -1901,7 +1943,7 @@ async function act(a, btn) {
       const f = S.format, ty = $('#fT').value, ro = Number($('#fR').value);
       if (pts.length && (ty !== f.type || ro !== f.rounds || pts.join() !== f.points.join())) {
         await api('adminFormat', pin, ro, pts, ty);
-        toast(`${ty === 'solo' ? '개인전' : '팀 대항'} ${ro === 1 ? '단판' : ro + '판'}으로 새 경기를 시작해요.`);
+        toast(`${ty === 'solo' ? '개인전' : UNIT() + ' 대항'} ${ro === 1 ? '단판' : ro + '판'}으로 새 경기를 시작해요.`);
       }
       st = await api('adminBattle', pin, Number($('#secs').value));
     }
@@ -1920,7 +1962,8 @@ async function act(a, btn) {
     else if (a === 'rall') st = await api('adminReset', pin, 'all');
     else if (a === 'save') {
       const gifts = $('#cG').value.split('\n').map(l => { const m = l.split(/[\/,]/); return { name: m[0].trim(), qty: Number((m[1] || '1').replace(/[^0-9]/g, '')) || 1 }; }).filter(g => g.name);
-      st = await api('adminSave', pin, { title: $('#cT').value, cohorts: draftC, gifts });
+      st = await api('adminSave', pin, { title: $('#cT').value, cohorts: draftC, gifts, unit: $('#cU').value.trim() });
+      if ($('#cU').value.trim() && !st.unit) toast('구글 Apps Script의 Code.gs를 새로 붙여 넣고 새 버전으로 배포해야 "팀을 부르는 말"이 저장돼요.');
       toast('설정을 저장했어요.');
     }
     apply(st);
@@ -2000,7 +2043,7 @@ function victory(R) {
   const who = solo ? esc(me.name) : `우리 ${esc(me.cohort)}`;
   const kick = fin ? `${R.of}판 최종 ${rk}위` : multi ? `${R.no}판 ${rk}위` : `${rk}위`;
   if (row && last && giftsAt(rk)) {
-    const note = solo ? '선물을 받아요!' : '우리 팀에서 받을 사람은 곧 발표돼요!';
+    const note = solo ? '선물을 받아요!' : `우리 ${UNIT()}에서 받을 사람은 곧 발표돼요!`;
     return showVic(`${BADGE(rk)}<div><span class="vk">${rk === 1 ? (fin ? `${R.of}판 최종 우승` : '우승') : kick}</span></div><div class="vn">${who}${rk === 1 ? '' : ` ${rk}위!`}</div><div class="vs">${scoreOf(row)}${multi && !fin ? ` · +${row.pts}점` : ''}</div><div class="vg">${esc(giftsAt(rk))}</div><div class="vs" style="font-size:18px">${note}</div>`, tone(rk), ms);
   }
   if (row && rk === 1) return showVic(`${TROPHY}<div><span class="vk">${multi ? `${R.no}판 우승` : '우승'}</span></div><div class="vn">${who}</div><div class="vs">${scoreOf(row)}${multi ? ` · +${row.pts}점` : ''}</div>`, false, ms);
@@ -2060,7 +2103,7 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('button'
 $('#go').addEventListener('click', async () => {
   const name = $('#nm').value.trim();
   if (!name) return toast('이름을 입력해 주세요.');
-  if (!pickC && !(S && S.format && S.format.type === 'solo')) return toast('우리 팀을 골라 주세요.');
+  if (!pickC && !(S && S.format && S.format.type === 'solo')) return toast(`우리 ${J(UNIT(), '을', '를')} 골라 주세요.`);
   $('#go').disabled = true;
   try {
     const st = await api('join', name, pickC);
@@ -2088,6 +2131,7 @@ $('#admin').addEventListener('click', async e => {
     catch (x) { toast(errMsg(x)); }
     return;
   }
+  if (b.dataset.scene !== undefined) return applyScene(+b.dataset.scene, b);
   if (b.dataset.a) act(b.dataset.a, b);
 });
 $('#admin').addEventListener('input', e => { const i = e.target.dataset.pz; if (i === undefined || !draftP[i]) return; if (e.target.dataset.f === 'gift') draftP[i].gift = e.target.value; else draftP[i].count = Math.max(1, Math.min(50, Math.floor(Number(e.target.value)) || 1)); });

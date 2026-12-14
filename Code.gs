@@ -4,7 +4,7 @@
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀' };
 
 /* ---------- 바깥(GitHub Pages) 화면이 부르는 창구 ----------
  * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
@@ -117,6 +117,7 @@ function build_() {
   W.forEach(w => { used[String(w[1])] = (used[String(w[1])] || 0) + 1; });
   return {
     title: st.title || DEF.title,
+    unit: st.unit || DEF.unit,
     phase: st.phase || 'lobby',
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
@@ -214,7 +215,8 @@ function adminSave(pin, cfg) {
   const seen = {};
   const cohorts = (cfg.cohorts || []).map(x => clean_(x, 12).replace(/,/g, ' ')).filter(x => x && !seen[x] && (seen[x] = 1)).slice(0, 20);
   if (!cohorts.length) throw new Error('팀을 1개 이상 입력해 주세요.');
-  put_({ title: clean_(cfg.title, 40) || DEF.title, cohorts: cohorts.join(',') });
+  const unit = clean_(cfg.unit, 6).replace(/[,\s]/g, '');
+  put_(Object.assign({ title: clean_(cfg.title, 40) || DEF.title, cohorts: cohorts.join(',') }, unit ? { unit: unit } : {}));
   const g = sh_(SH.G);
   if (g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).clearContent();
   const gs = (cfg.gifts || []).map(x => [clean_(x.name, 30), Math.max(0, Math.min(999, Math.floor(Number(x.qty)) || 1))]).filter(x => x[0]).slice(0, 50);
