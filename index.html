@@ -311,6 +311,16 @@ body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:
 .reel{border-radius:28px;box-shadow:0 0 0 6px var(--red),0 0 0 12px var(--gold),0 30px 60px rgba(0,0,0,.5)}
 .fxg{background:linear-gradient(180deg,#ffe08a,var(--gold))}
 .toast{border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600}
+.caster{position:absolute;left:12px;bottom:12px;z-index:4;text-align:left;display:flex;gap:10px;align-items:flex-start;max-width:min(560px,78%);background:rgba(255,255,255,.95);color:#1c1215;border-radius:18px 18px 18px 6px;padding:10px 14px 10px 10px;box-shadow:0 10px 28px rgba(0,0,0,.28);pointer-events:none}
+.caster .mic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:linear-gradient(180deg,#ef3d52,#c01b31);box-shadow:0 0 0 3px rgba(217,36,59,.2)}
+.caster b{display:block;font-size:11px;letter-spacing:.06em;color:#d9243b;font-weight:800}
+.caster p{margin:2px 0 0;font-weight:700;font-size:clamp(14px,1.6vw,20px);line-height:1.35}
+.caster.pop{animation:cpop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cpop{from{transform:translateY(10px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.voice{position:absolute;right:12px;top:12px;z-index:4;min-height:34px;padding:0 12px;font-size:13px;border-radius:999px;background:rgba(14,23,54,.6);color:#fff;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2)}
+.voice.on{background:linear-gradient(180deg,#ef3d52,#c01b31);border-color:transparent}
+body.scr .caster p{font-size:clamp(18px,2vw,26px)}
+@media(max-width:600px){.camtag{display:none}.caster{left:8px;bottom:8px;max-width:94%;padding:8px 10px 8px 8px}.caster .mic{width:30px;height:30px;font-size:16px}.voice{top:8px;right:8px;font-size:12px;min-height:30px}}
 @media(max-width:600px){.hd{padding-block:16px 12px}.card{padding:18px}.stage{border-radius:24px}}
 </style>
 
@@ -1424,7 +1434,7 @@ const Arena = (() => {
     g.add(mk(new T.BoxGeometry(1.1, .04, .04), gold, 1.15, .9, 0));
     g.add(mk(new T.CylinderGeometry(.03, .03, 1.5, 6), M(0x777777), -.7, 1.95, .38));
     const flag = new T.Mesh(new T.PlaneGeometry(.95, .48), new T.MeshStandardMaterial({ map: flagTex(name, c), side: T.DoubleSide })); flag.position.set(-.22, 2.45, .38); g.add(flag);
-    return { g, car, deer: d, flag, santa, cast: A.n + ' × ' + P.n };
+    return { g, car, deer: d, flag, santa, cast: A.n + ' × ' + P.n, an: A.n, rd: P.n };
   }
   const crown = new T.Group();
   { crown.add(mk(new T.CylinderGeometry(.3, .27, .22, 16, 1, true), gold)); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; crown.add(mk(new T.ConeGeometry(.07, .24, 8), gold, Math.cos(a) * .28, .22, Math.sin(a) * .28)); } crown.visible = false; scene.add(crown); }
@@ -1467,6 +1477,84 @@ const Arena = (() => {
   /* 연출: 실황 자막·불꽃·선물 튀어나오기 */
   const co = document.createElement('div'); co.className = 'callout'; el.appendChild(co);
   const tag = document.createElement('div'); tag.className = 'camtag'; el.appendChild(tag);
+  /* ===== 중계석: 경기 중 사이사이 해설 (원하면 음성으로도) ===== */
+  const castEl = document.createElement('div'); castEl.className = 'caster'; castEl.hidden = true;
+  castEl.innerHTML = '<span class="mic">🎙</span><div><b>현장 중계</b><p></p></div>'; el.appendChild(castEl);
+  const vbtn = document.createElement('button'); vbtn.className = 'voice'; el.appendChild(vbtn);
+  let voiceOn = store.get('gift.voice') === '1';
+  const drawV = () => { vbtn.textContent = voiceOn ? '🔊 중계 음성 켜짐' : '🔇 중계 음성'; vbtn.classList.toggle('on', voiceOn); };
+  drawV();
+  vbtn.addEventListener('click', () => { voiceOn = !voiceOn; store.set('gift.voice', voiceOn ? '1' : '0'); drawV(); if (voiceOn) speak('중계 음성을 켰습니다!'); else try { speechSynthesis.cancel(); } catch (e) {} });
+  function speak(t) {
+    if (!voiceOn || !window.speechSynthesis) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[!?…~]+/g, m => m[0])); u.lang = 'ko-KR'; u.rate = 1.18; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {}
+  }
+  let castHide = 0;
+  function say(t) {
+    const p = castEl.querySelector('p'); castEl.hidden = false; p.textContent = t;
+    castEl.classList.remove('pop'); void castEl.offsetWidth; castEl.classList.add('pop');
+    clearTimeout(castHide); castHide = setTimeout(() => { castEl.hidden = true; }, 5200);
+    speak(t);
+  }
+  const jong = w => { const c = String(w).trim().slice(-1).charCodeAt(0); if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 > 0; return /[013678]$/.test(w); };
+  const ig = w => w + (jong(w) ? '이' : '가'), eun = w => w + (jong(w) ? '은' : '는'), wa = w => w + (jong(w) ? '과' : '와');
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const fmtN = v => (Math.round(v * 10) / 10) + (solo_ ? '탭' : '탭');
+  let solo_ = false;
+  const ANIM_LINE = {
+    '루돌프': n => `빨간 코 루돌프, 반짝반짝 전력 질주! ${n} 힘내요!`,
+    '펭귄': n => `${n}의 펭귄, 뒤뚱뒤뚱… 그런데 생각보다 빠릅니다!`,
+    '꿀꿀 돼지': n => `꿀꿀! ${n} 돼지가 코로 길을 밀고 나갑니다!`,
+    '티라노': n => `${n} 티라노! 팔은 짧지만 다리는 깁니다!`,
+    '판다': n => `${n} 판다, 오늘은 대나무 대신 우승을 노립니다!`,
+    '왕닭': n => `꼬끼오~! ${n} 왕닭이 새벽처럼 깨어났어요!`,
+    '고양이': n => `${n} 고양이, 결승선에서 츄르 냄새를 맡았나 봐요!`,
+    '유니콘': n => `무지개를 흩뿌리며 ${n} 유니콘이 달립니다!`,
+    '고무오리': n => `꽥꽥! ${n} 고무오리가 미끄러지듯 질주합니다!`,
+    '달팽이': n => `${n} 달팽이… 어? 달팽이가 이렇게 빨라도 되나요?!`
+  };
+  const RIDE_LINE = {
+    '산타': n => `${n} 산타 할아버지, 선물 배달보다 더 급합니다!`,
+    '요리사': n => `${n} 요리사가 국자로 박자를 맞춥니다! 맛있는 속도!`,
+    '소방관': n => `${n} 소방관, 불꽃 같은 스퍼트!`,
+    '우주비행사': n => `${n} 우주비행사, 이건 거의 로켓 발사 수준입니다!`,
+    '경찰': n => `${n} 경찰이 호루라기를 붑니다! 이거 과속 아닌가요?`,
+    '해적 선장': n => `${n} 해적 선장의 앵무새가 외칩니다. 전속력!`,
+    '마법사': n => `${n} 마법사가 주문을 외웁니다… 수리수리 마수리!`,
+    '의사': n => `${n} 의사 선생님, 지금 심박수가 최고치입니다!`,
+    '공사 반장': n => `${n} 공사 반장, 길을 닦으면서 달립니다!`,
+    '록스타': n => `${n} 록스타의 기타 솔로와 함께 가속!`,
+    '선생님': n => `${n} 선생님, 지시봉으로 결승선을 가리킵니다! 저기가 정답!`
+  };
+  let nextSay = 0, lastVals = {}, castRound = '', saidIntro = false, usedLines = {};
+  function commentary(srv, b) {
+    const act = sleds.filter(s => s.val >= 0 && s.name);
+    if (!act.length) return;
+    const nm = s => s.name;
+    const rk = [...act].sort((a, c) => c.val - a.val);
+    if (srv < b.s) { if (!saidIntro && b.s - srv < 3500) { saidIntro = true; const r = pick(act); say(`선수 입장! ${solo_ ? '오늘의 출전자' : '모두 ' + act.length + '개 팀'}, ${nm(r)}의 ${r.an}${jong(r.an) ? '이' : '가'} 몸을 풉니다!`); } return; }
+    if (srv > b.e || srv < nextSay) return;
+    nextSay = srv + 3300 + Math.random() * 1500;
+    const L = rk[0], S2 = rk[1], last = rk[rk.length - 1];
+    const gain = act.map(s => ({ s, d: s.val - (lastVals[s.name] ?? s.val) })).sort((a, c) => c.d - a.d)[0];
+    act.forEach(s => { lastVals[s.name] = s.val; });
+    const opts = [];
+    if (L && L.val > 0) opts.push(() => `현재 선두는 ${nm(L)}! ${L.rd} 손에 땀이 납니다!`);
+    if (L && S2 && S2.val > 0) {
+      const gap = L.val - S2.val;
+      if (gap <= Math.max(1, L.val * .06)) opts.push(() => `접전! 접전입니다! ${wa(nm(L))} ${nm(S2)}, 차이가 ${fmtN(gap)}뿐이에요!`, () => `${wa(nm(L))} ${nm(S2)} 나란히 달립니다! 손에 땀을 쥐게 하네요!`);
+      else opts.push(() => `${nm(S2)}, ${fmtN(gap)} 차이로 바짝 추격 중!`);
+    }
+    if (gain && gain.d > 0 && act.length > 1) opts.push(() => `${ig(nm(gain.s))} 엄청난 스퍼트! 방금 ${fmtN(gain.d)} 올렸어요!`);
+    if (last && act.length > 2 && last !== L) opts.push(() => `${nm(last)}의 ${last.an}, 아직 포기하지 않았어요! 응원 더 크게!`, () => `${nm(last)} 팀 여러분, 지금 버튼을 더 세게 누르세요!`);
+    const r1 = pick(act); if (ANIM_LINE[r1.an]) opts.push(() => ANIM_LINE[r1.an](nm(r1)));
+    const r2 = pick(act); if (RIDE_LINE[r2.rd]) opts.push(() => RIDE_LINE[r2.rd](nm(r2)));
+    opts.push(() => `관중석 열기가 뜨겁습니다! 손가락이 보이지 않아요!`, () => `남은 시간 ${Math.max(0, Math.ceil((b.e - srv) / 1000))}초! 아직 뒤집을 수 있어요!`);
+    let line = '', tries = 0;
+    do { line = pick(opts)(); tries++; } while (usedLines[line] && tries < 6);
+    usedLines[line] = 1;
+    say(line);
+  }
   function callout(txt, color) { co.textContent = txt; co.style.color = color || '#e0313f'; co.classList.remove('on'); void co.offsetWidth; co.classList.add('on'); }
   const fw = [], fwG = new T.SphereGeometry(.13, 6, 5);
   function firework(x, y, z, n, sp) {
@@ -1516,7 +1604,7 @@ const Arena = (() => {
       const leadK = fin ? S.result.championKey : top[0] && top[0].v > 0 ? top[0].key : '';
       sleds.forEach(s => {
         const x = s.key ? inTop[s.key] : null, v = x ? x.v : 0, nm = x ? x.name : '';
-        s.tx = x ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6;
+        s.tx = x ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6; s.val = x ? v : -1;
         if (nm !== s.name) { s.name = nm; setFlag(s, nm); }
         const text = !raced ? '출발 대기' : !x ? '' : fin ? `총 ${v}점` : `${v}탭`, lead = !!x && s.key === leadK, mine = !!x && s.key === myK;
         if (text !== s.text || lead !== s.lead || mine !== s.mine || s.lbl !== nm) { s.text = text; s.lead = lead; s.mine = mine; s.lbl = nm; label(s); }
@@ -1528,14 +1616,14 @@ const Arena = (() => {
       const scale = done ? Math.max(1, top) : Math.max(r ? r.secs * 4 : 1, top);
       sleds.forEach((s, i) => {
         const v = vals[i];
-        s.tx = raced ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6;
+        s.tx = raced ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6; s.val = v;
         const text = fin ? `총 ${v}점` : raced ? `${v}탭` : `${v}명 탑승`, lead = fin ? s.name === S.result.champion : raced && v > 0 && v === top, mine = s.name === myC;
         if (text !== s.text || lead !== s.lead || mine !== s.mine) { s.text = text; s.lead = lead; s.mine = mine; label(s); }
       });
     }
     battle = raced && S.phase === 'battle' ? { s: r.startAt, e: r.endAt } : null;
     const ld = sleds.find(s => s.lead), lk = ld ? (ld.key || ld.name) : '';
-    if (battle && lk && lastLead && lk !== lastLead && Date.now() + off > r.startAt + 1500) { callout(`${ld.name} 선두 탈환!`, ld.color); firework(ld.x + 1, 3, ld.z, 26, 3.5); }
+    if (battle && lk && lastLead && lk !== lastLead && Date.now() + off > r.startAt + 1500) { callout(`${ld.name} 선두 탈환!`, ld.color); firework(ld.x + 1, 3, ld.z, 26, 3.5); say(pick([`역전입니다! ${ig(ld.name)} 선두로 올라섭니다!`, `${ld.name}의 ${ld.an}, 드디어 맨 앞으로! 대역전극!`, `와아! ${ld.name} 선두 탈환! ${ld.rd} 표정 좀 보세요!`])); nextSay = Date.now() + off + 3800; }
     lastLead = battle ? lk : '';
     const w = done && S.result && (fin ? S.result.champion && 'F' + S.result.champion : S.result.winner);
     if (w && w !== win) {
@@ -1543,6 +1631,7 @@ const Arena = (() => {
       const ws = sleds.find(s => s.lead);
       setTimeout(() => { burst(FIN + 6, 10, 0, fin ? 220 : 140); popGifts(); }, 900);
       setTimeout(() => callout(fin ? `최종 우승 ${ws ? ws.name : ''}!` : `${ws ? ws.name : ''} 골인!`, ws && ws.color), 400);
+      if (ws) setTimeout(() => say(fin ? `최종 우승은 ${ws.name}! ${wa(ws.an)} ${ws.rd}, 환상의 팀워크였습니다! 축하합니다!` : `${ws.name} 우승! ${ws.an}${jong(ws.an) ? '과' : '와'} ${ws.rd}, 선물 상자를 향해 골인!`), 1200);
     }
     if (!w) win = '';
   }
@@ -1584,10 +1673,13 @@ const Arena = (() => {
     const srv = Date.now() + off;
     sleds.forEach(s => { if (opened && s.lead) { s.g.position.y = Math.abs(Math.sin(t * 5)) * .8; s.g.rotation.y = Math.sin(t * 2.6) * .35; } else if (s.g.position.y) { s.g.position.y = 0; s.g.rotation.y = 0; } });
     if (battle) {
-      if (!said.go && srv >= battle.s && srv < battle.s + 1500) { said.go = 1; callout('출발!', '#2b9348'); }
+      if (castRound !== kind) { castRound = kind; saidIntro = false; lastVals = {}; usedLines = {}; nextSay = battle.s + 2600; }
+      solo_ = sleds.length && sleds[0].solo;
+      commentary(srv, battle);
+      if (!said.go && srv >= battle.s && srv < battle.s + 1500) { said.go = 1; callout('출발!', '#2b9348'); say(pick(['출발했습니다! 모두 버튼을 마구 누르세요!', '경기 시작! 썰매들이 일제히 튀어 나갑니다!', '탕! 출발! 눈보라를 가르며 달려갑니다!'])); nextSay = srv + 3500; }
       if (!said.half && srv >= (battle.s + battle.e) / 2 && srv < battle.e) { said.half = 1; const l = sleds.find(s => s.lead); if (l) callout(`반환점! 선두는 ${l.name}`, l.color); }
       if (!said.last && srv >= battle.e - 5000 && srv < battle.e) { said.last = 1; callout('마지막 5초!'); }
-      if (!said.end && srv >= battle.e && srv < battle.e + 2000) { said.end = 1; callout('그만! 결과 집계 중', '#1c1215'); }
+      if (!said.end && srv >= battle.e && srv < battle.e + 2000) { said.end = 1; callout('그만! 결과 집계 중', '#1c1215'); say('경기 종료! 과연 우승은 어느 팀일까요? 결과를 집계합니다!'); }
       if (!said.goal && leader && leader.x >= FIN - 1.4 && srv < battle.e) { said.goal = 1; callout(`${leader.name} 결승선 통과!`, leader.color); firework(FIN, 6, leader.z, 60, 6); }
     }
     if (opened && now - opened < 10000 && now - lastFw > 520) { lastFw = now; firework(FIN + 3 + Math.random() * 10, 9 + Math.random() * 7, (Math.random() - .5) * (sleds.length * LW + 10), 55, 6); }
