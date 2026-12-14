@@ -1,9 +1,9 @@
 /**
- * 기수 대항 선물 대작전 — Google Apps Script 서버
+ * 선물 썰매 레이스 — Google Apps Script 서버
  * 구글 시트(확장 프로그램 > Apps Script)에 붙여 넣고, setup()을 한 번 실행한 뒤 웹 앱으로 배포하세요.
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
-const DEF = { title: '기수 대항 선물 대작전', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
+const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
   prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '' };
 
 /* ---------- 바깥(GitHub Pages) 화면이 부르는 창구 ----------
@@ -31,7 +31,7 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.fn) return api_(e.parameter.fn, jp_(e.parameter.args, []));
   // 예전처럼 이 주소로 바로 열어도 화면이 나와요
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('기수 대항 선물 대작전')
+    .setTitle('선물 썰매 레이스')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -171,7 +171,7 @@ function join(name, cohort) {
   return locked_(() => {
     const s = build_();
     const solo = s.format.type === 'solo';
-    if (!(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('기수를 골라 주세요.');
+    if (!(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('팀을 골라 주세요.');
     let id = Object.keys(s._p).find(k => s._p[k][0] === name && s._p[k][1] === cohort);
     if (!id) {
       id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
@@ -213,7 +213,7 @@ function adminSave(pin, cfg) {
   cfg = cfg || {};
   const seen = {};
   const cohorts = (cfg.cohorts || []).map(x => clean_(x, 12).replace(/,/g, ' ')).filter(x => x && !seen[x] && (seen[x] = 1)).slice(0, 20);
-  if (!cohorts.length) throw new Error('기수를 1개 이상 입력해 주세요.');
+  if (!cohorts.length) throw new Error('팀을 1개 이상 입력해 주세요.');
   put_({ title: clean_(cfg.title, 40) || DEF.title, cohorts: cohorts.join(',') });
   const g = sh_(SH.G);
   if (g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).clearContent();
