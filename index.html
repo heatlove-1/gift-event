@@ -1053,7 +1053,7 @@ function renderBoard() {
     <span class="nm"><i style="background:${col(c.i)}"></i>${esc(c.name)}</span>
     <div class="bar"><b style="width:${val(c) / max * 100}%;background:${col(c.i)}"></b></div>
     <span class="v">${val(c)}${live ? '' : '명'}</span>
-    <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}탭` : ''}${c.wins ? `${live ? ' · ' : ''}배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
+    <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}탭` : (Arena ? '🛷 ' + esc(Arena.cast(c.i)) : '')}${c.wins ? ` · 배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
     : '<p class="empty">진행 화면에서 기수를 등록해 주세요.</p>';
 }
 function renderStand() {
@@ -1183,8 +1183,8 @@ const Arena = (() => {
     if (!furCache[c]) { const k = new T.Color(0x8b5a2b).lerp(new T.Color(c), .6); furCache[c] = M(k.getHex(), { roughness: .75 }); }
     return furCache[c];
   }
-  function reindeer(c) {
-    const brown = fur(c), team = M(c, { roughness: .45 });
+  function reindeer(c, plain) {
+    const brown = plain ? M(c, { roughness: .6 }) : fur(c), team = M(plain ? 0xff7eb6 : c, { roughness: .45 });
     const g = new T.Group(), body = new T.Group(); g.add(body);
     const tor = mk(new T.CylinderGeometry(.32, .3, 1.15, 12), brown, 0, .95, 0); tor.rotation.z = Math.PI / 2; body.add(tor);
     body.add(mk(new T.SphereGeometry(.31, 12, 10), brown, .55, .95, 0), mk(new T.SphereGeometry(.3, 12, 10), brown, -.55, .95, 0));
@@ -1227,31 +1227,204 @@ const Arena = (() => {
       p.add(mk(new T.SphereGeometry(.08, 10, 8), mitM, .4, -.22, -k * .05));
       return p;
     });
-    s.userData = { up, arms, hat };
+    s.userData = { up, arms, hat, hat0: .45 };
     return s;
   }
+  /* ===== 출연진: 썰매를 끄는 동물 10종 × 썰매를 모는 사람 11명 (기수마다 다른 조합) ===== */
+  const S_ = (r, w, h) => new T.SphereGeometry(r, w || 14, h || 12);
+  const blk = M(0x1b1b1b, { roughness: .4 }), wht = M(0xffffff, { roughness: .8 }), org = M(0xff9f1c, { roughness: .5 }), pinkM = M(0xff9fb5, { roughness: .7 });
+  function leg(g, mat, x, y, z, len, r) { const p = new T.Group(); p.position.set(x, y, z); p.add(mk(new T.CylinderGeometry(r || .07, (r || .07) * .8, len, 8), mat, 0, -len / 2, 0)); g.add(p); return p; }
+  function eyes(b, x, y, z, r) { [-1, 1].forEach(k => { b.add(mk(S_(r || .05, 8, 6), wht, x, y, k * z)); b.add(mk(S_((r || .05) * .55, 8, 6), blk, x + (r || .05) * .6, y, k * z)); }); }
+  function teamScarf(b, c, x, y, r) { const t = mk(new T.TorusGeometry(r || .2, .06, 8, 18), M(c, { roughness: .6 }), x, y, 0); t.rotation.y = Math.PI / 2; b.add(t); }
+  const ANIMALS = [
+    { n: '루돌프', f: c => reindeer(c), rein: [.65, 1.3] },
+    { n: '펭귄', rein: [.15, 1.45], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b);
+      const bd = mk(S_(.5, 18, 14), blk, 0, .9, 0); bd.scale.set(1, 1.35, .95); b.add(bd);
+      const bl = mk(S_(.42, 18, 14), wht, .14, .85, 0); bl.scale.set(.8, 1.25, .85); b.add(bl);
+      b.add(mk(S_(.3), blk, .05, 1.62, 0)); const fc = mk(S_(.22), wht, .16, 1.6, 0); fc.scale.set(.8, 1, 1.1); b.add(fc);
+      const bk = mk(new T.ConeGeometry(.08, .26, 10), org, .42, 1.56, 0); bk.rotation.z = -Math.PI / 2; b.add(bk); eyes(b, .3, 1.68, .1, .05);
+      [-1, 1].forEach(k => { const w = mk(new T.BoxGeometry(.12, .6, .05), blk, -.02, 1.0, k * .5); w.rotation.x = k * .35; b.add(w); });
+      teamScarf(b, c, .05, 1.38, .26);
+      const legs = [-1, 1].map(k => { const p = new T.Group(); p.position.set(.1, .2, k * .18); p.add(mk(new T.BoxGeometry(.32, .06, .16), org, .1, -.17, 0)); g.add(p); return p; });
+      g.userData = { body: b, legs }; return g; } },
+    { n: '꿀꿀 돼지', rein: [.65, 1.1], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b);
+      const bd = mk(S_(.48, 18, 14), pinkM, 0, .95, 0); bd.scale.set(1.55, 1, 1); b.add(bd);
+      b.add(mk(S_(.36), pinkM, .78, 1.12, 0));
+      const sn = mk(new T.CylinderGeometry(.15, .16, .14, 16), M(0xff7f9c), 1.1, 1.06, 0); sn.rotation.z = Math.PI / 2; b.add(sn);
+      [-1, 1].forEach(k => { b.add(mk(S_(.03, 6, 6), M(0x8a2846), 1.18, 1.07, k * .06)); const e = mk(new T.ConeGeometry(.11, .22, 4), pinkM, .7, 1.45, k * .2); e.rotation.x = k * .4; b.add(e); });
+      eyes(b, 1.0, 1.22, .13, .045);
+      const tl = mk(new T.TorusGeometry(.1, .025, 6, 14, Math.PI * 1.6), pinkM, -.8, 1.12, 0); b.add(tl);
+      b.add(mk(new T.BoxGeometry(.7, .06, .7), M(c), 0, 1.44, 0));
+      const legs = [[.4, .14], [.4, -.14], [-.4, .14], [-.4, -.14]].map(([x, z]) => leg(g, pinkM, x, .62, z * 1.6, .62, .09));
+      g.userData = { body: b, legs }; return g; } },
+    { n: '티라노', rein: [.55, 1.6], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b); const gm = M(0x3fae5a, { roughness: .6 });
+      const bd = mk(S_(.55, 18, 14), gm, 0, 1.25, 0); bd.scale.set(1.25, .85, .75); bd.rotation.z = .25; b.add(bd);
+      const tl = mk(new T.ConeGeometry(.32, 1.4, 12), gm, -1.05, 1.05, 0); tl.rotation.z = Math.PI / 2 + .25; b.add(tl);
+      const hd = mk(new T.BoxGeometry(.75, .42, .48), gm, .9, 1.85, 0); b.add(hd);
+      const jw = mk(new T.BoxGeometry(.6, .14, .42), M(0x2f8f47), .88, 1.6, 0); b.add(jw);
+      for (let k = 0; k < 4; k++) [-1, 1].forEach(z => { const t = mk(new T.ConeGeometry(.035, .1, 6), wht, .66 + k * .14, 1.68, z * .18); t.rotation.x = Math.PI; b.add(t); });
+      eyes(b, 1.12, 2.0, .16, .06);
+      [-1, 1].forEach(k => { const a = mk(new T.CylinderGeometry(.04, .04, .28, 6), gm, .55, 1.35, k * .3); a.rotation.z = -1.1; b.add(a); });
+      for (let k = 0; k < 5; k++) b.add(mk(new T.ConeGeometry(.08, .22, 6), M(c), .4 - k * .32, 1.72 - k * .06 + (k > 2 ? -.12 : 0), 0));
+      const legs = [-1, 1].map(k => leg(g, gm, 0, .95, k * .28, .95, .14));
+      g.userData = { body: b, legs }; return g; } },
+    { n: '판다', rein: [.65, 1.15], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b);
+      const bd = mk(S_(.5, 18, 14), wht, 0, .95, 0); bd.scale.set(1.45, 1.05, 1.05); b.add(bd);
+      b.add(mk(new T.CylinderGeometry(.53, .53, .35, 16), blk, .25, .98, 0)).rotation.z = Math.PI / 2;
+      b.add(mk(S_(.38), wht, .78, 1.3, 0));
+      [-1, 1].forEach(k => { b.add(mk(S_(.12), blk, .72, 1.64, k * .24)); const p = mk(S_(.09), blk, 1.06, 1.36, k * .13); p.scale.set(.6, 1.2, 1); b.add(p); b.add(mk(S_(.03, 6, 6), wht, 1.12, 1.37, k * .12)); });
+      b.add(mk(S_(.06, 8, 6), blk, 1.15, 1.22, 0));
+      teamScarf(b, c, .55, 1.12, .3);
+      const legs = [[.42, .22], [.42, -.22], [-.42, .22], [-.42, -.22]].map(([x, z]) => leg(g, blk, x, .6, z, .6, .12));
+      g.userData = { body: b, legs }; return g; } },
+    { n: '왕닭', rein: [.4, 1.55], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b);
+      const bd = mk(S_(.55, 18, 14), wht, 0, 1.2, 0); bd.scale.set(1.2, 1, .95); b.add(bd);
+      b.add(mk(S_(.28), wht, .5, 1.82, 0));
+      const bk = mk(new T.ConeGeometry(.07, .2, 8), M(0xffc21f), .8, 1.8, 0); bk.rotation.z = -Math.PI / 2; b.add(bk);
+      for (let k = 0; k < 3; k++) b.add(mk(S_(.08, 8, 6), M(0xe0313f), .42 + k * .1, 2.1 - Math.abs(k - 1) * .03, 0));
+      b.add(mk(S_(.06, 8, 6), M(0xe0313f), .74, 1.66, 0)); eyes(b, .7, 1.9, .12, .045);
+      for (let k = 0; k < 4; k++) { const f = mk(new T.ConeGeometry(.1, .55, 6), k % 2 ? M(c) : wht, -.62, 1.45 + k * .1, (k - 1.5) * .12); f.rotation.z = .9; b.add(f); }
+      [-1, 1].forEach(k => { const w = mk(S_(.3, 12, 10), wht, -.05, 1.25, k * .48); w.scale.set(1.2, .7, .3); b.add(w); });
+      const legs = [-1, 1].map(k => leg(g, M(0xffc21f), .05, .75, k * .2, .75, .045));
+      g.userData = { body: b, legs }; return g; } },
+    { n: '고양이', rein: [.7, 1.2], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b); const om = M(0xf28c28, { roughness: .7 });
+      const bd = mk(new T.CylinderGeometry(.3, .28, 1.2, 14), om, 0, .95, 0); bd.rotation.z = Math.PI / 2; b.add(bd);
+      [.55, -.55].forEach(x => b.add(mk(S_(.3), om, x, .95, 0)));
+      for (let k = 0; k < 3; k++) { const st = mk(new T.TorusGeometry(.305, .04, 6, 16, Math.PI), M(0xb85c12), -.35 + k * .3, .95, 0); st.rotation.y = Math.PI / 2; b.add(st); }
+      b.add(mk(S_(.32), om, .9, 1.35, 0));
+      [-1, 1].forEach(k => { const e = mk(new T.ConeGeometry(.11, .22, 4), om, .88, 1.68, k * .17); e.rotation.x = k * .25; b.add(e); });
+      b.add(mk(S_(.05, 8, 6), pinkM, 1.21, 1.32, 0)); eyes(b, 1.15, 1.43, .11, .055);
+      [-1, 1].forEach(k => [0, 1].forEach(j => { const w = mk(new T.CylinderGeometry(.008, .008, .4, 4), wht, 1.25, 1.3 - j * .05, k * .15); w.rotation.x = Math.PI / 2; w.rotation.z = .1 * k; b.add(w); }));
+      const tl = mk(new T.TorusGeometry(.35, .06, 8, 16, Math.PI), om, -.85, 1.3, 0); tl.rotation.z = Math.PI / 2; b.add(tl);
+      teamScarf(b, c, .75, 1.15, .24);
+      const legs = [[.42, .15], [.42, -.15], [-.42, .15], [-.42, -.15]].map(([x, z]) => leg(g, om, x, .7, z, .7, .07));
+      g.userData = { body: b, legs }; return g; } },
+    { n: '유니콘', rein: [.65, 1.3], f: c => { const g = reindeer(0xffffff, true), b = g.userData.body;
+      const hn = mk(new T.ConeGeometry(.06, .45, 10), gold, 1.02, 1.95, 0); hn.rotation.z = -.5; b.add(hn);
+      const rb = [0xff5f6d, 0xffa94d, 0xffd43b, 0x69db7c, 0x4dabf7, 0x9775fa];
+      rb.forEach((col, k) => b.add(mk(new T.BoxGeometry(.12, .16, .1), M(col), .82 - k * .08, 1.7 - k * .1, 0)));
+      rb.forEach((col, k) => { const t = mk(new T.BoxGeometry(.08, .45, .08), M(col), -.85, 1.0, (k - 2.5) * .05); t.rotation.z = -.5; b.add(t); });
+      return g; } },
+    { n: '고무오리', rein: [.4, 1.25], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b); const ym = M(0xffd60a, { roughness: .25, metalness: .05 });
+      const bd = mk(S_(.55, 20, 16), ym, 0, .65, 0); bd.scale.set(1.35, .85, 1); b.add(bd);
+      const tl = mk(new T.ConeGeometry(.2, .4, 10), ym, -.72, .85, 0); tl.rotation.z = Math.PI / 2 + .6; b.add(tl);
+      b.add(mk(S_(.38, 20, 16), ym, .55, 1.35, 0));
+      const bk = mk(new T.BoxGeometry(.32, .08, .3), org, .95, 1.3, 0); b.add(bk); b.add(mk(new T.BoxGeometry(.28, .06, .26), org, .93, 1.22, 0));
+      eyes(b, .82, 1.5, .15, .07);
+      const bow = mk(new T.TorusGeometry(.09, .04, 6, 12), M(c), .55, 1.02, .2); b.add(bow); b.add(mk(new T.TorusGeometry(.09, .04, 6, 12), M(c), .55, 1.02, -.2));
+      g.userData = { body: b, legs: [] }; return g; } },
+    { n: '달팽이', rein: [.85, .75], f: c => { const g = new T.Group(), b = new T.Group(); g.add(b); const sm = M(0xb5d96b, { roughness: .6 });
+      const sl = mk(new T.CapsuleGeometry ? new T.CapsuleGeometry(.22, 1.4, 6, 12) : new T.CylinderGeometry(.22, .22, 1.8, 12), sm, .05, .22, 0); sl.rotation.z = Math.PI / 2; b.add(sl);
+      b.add(mk(S_(.26), sm, .82, .42, 0));
+      [-1, 1].forEach(k => { const st = mk(new T.CylinderGeometry(.03, .03, .45, 6), sm, .92, .75, k * .1); st.rotation.x = k * .25; b.add(st); b.add(mk(S_(.07, 8, 6), wht, .95, .98, k * .16)); b.add(mk(S_(.04, 6, 6), blk, 1.0, .99, k * .16)); });
+      const sh = mk(S_(.62, 20, 16), M(c, { roughness: .4 }), -.25, .95, 0); sh.scale.set(1, 1, .7); b.add(sh);
+      for (let k = 0; k < 3; k++) { const r = mk(new T.TorusGeometry(.5 - k * .15, .04, 6, 24), gold, -.25, .95, 0); r.scale.z = .7; b.add(r); }
+      g.userData = { body: b, legs: [] }; return g; } }
+  ];
+  /* 사람: 앉은 몸 + 머리 + 두 팔(손 흔들기) + 모자 자리 */
+  function person(o) {
+    const s = new T.Group(), up = new T.Group(); s.add(up);
+    const suit = M(o.suit, { roughness: .55 }), skin = skinM;
+    s.add(mk(new T.BoxGeometry(.5, .22, .52), M(o.pants || o.suit, { roughness: .6 }), .08, 1.02, 0));
+    up.add(mk(new T.CylinderGeometry(.24, .3, .56, 16), suit, -.08, 1.36, 0));
+    up.add(mk(S_(.19, 16, 14), skin, -.06, 1.8, 0));
+    if (!o.noEyes) [-1, 1].forEach(k => up.add(mk(S_(.025, 6, 6), beltM, .11, 1.85, k * .07)));
+    if (!o.noSmile) { const sm = mk(new T.TorusGeometry(.05, .012, 4, 10, Math.PI), beltM, .12, 1.76, 0); sm.rotation.z = Math.PI; sm.rotation.y = Math.PI / 2; up.add(sm); }
+    if (o.c && !o.noScarf) { const sc = mk(new T.TorusGeometry(.2, .065, 8, 18), M(o.c, { roughness: .6 }), -.06, 1.62, 0); sc.rotation.x = Math.PI / 2; up.add(sc); }
+    const hat = new T.Group(); hat.position.set(-.06, 1.93, 0); up.add(hat);
+    const arms = [-1, 1].map(k => { const p = new T.Group(); p.position.set(-.06, 1.5, k * .26); up.add(p);
+      const a = mk(new T.CylinderGeometry(.075, .065, .42, 10), suit, .18, -.12, 0); a.rotation.z = -1.15; p.add(a);
+      p.add(mk(S_(.08, 10, 8), o.mitt ? M(o.mitt) : skin, .4, -.22, -k * .05)); return p; });
+    s.userData = { up, arms, hat, hat0: 0 };
+    return { s, up, hat, arms, hand: arms[0] };
+  }
+  const prop = (arm, obj) => { obj.position.add(new T.Vector3(.42, -.2, 0)); arm.add(obj); };
+  const RIDERS = [
+    { n: '산타', f: c => makeSanta(c) },
+    { n: '요리사', f: c => { const p = person({ suit: 0xffffff, pants: 0x333333, c });
+      p.hat.add(mk(new T.CylinderGeometry(.16, .17, .28, 14), wht, 0, .1, 0), mk(S_(.2), wht, 0, .3, 0));
+      p.up.add(mk(new T.BoxGeometry(.04, .4, .3), M(0xdddddd), .17, 1.3, 0));
+      const ld = new T.Group(); ld.add(mk(new T.CylinderGeometry(.02, .02, .5, 6), M(0xb0b0b0), 0, .25, 0), mk(S_(.08, 10, 8), M(0xb0b0b0), 0, .5, 0)); prop(p.arms[1], ld);
+      return p.s; } },
+    { n: '소방관', f: c => { const p = person({ suit: 0x2b2b2b, pants: 0x2b2b2b, mitt: 0x444444, c });
+      p.up.add(mk(new T.CylinderGeometry(.245, .305, .07, 16), M(0xf2e600, { emissive: 0x555500 }), -.08, 1.28, 0), mk(new T.CylinderGeometry(.245, .305, .07, 16), M(0xf2e600, { emissive: 0x555500 }), -.08, 1.45, 0));
+      const hm = mk(new T.SphereGeometry(.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xd62839, { roughness: .3 }), 0, -.02, 0); p.hat.add(hm);
+      const br = mk(new T.CylinderGeometry(.3, .3, .03, 16), M(0xd62839, { roughness: .3 }), -.04, -.02, 0); p.hat.add(br);
+      p.hat.add(mk(new T.BoxGeometry(.06, .12, .1), gold, .2, .08, 0));
+      const ex = new T.Group(); ex.add(mk(new T.CylinderGeometry(.08, .08, .3, 10), M(0xd62839), 0, .15, 0), mk(new T.CylinderGeometry(.02, .02, .1, 6), blk, 0, .33, 0)); prop(p.arms[1], ex);
+      return p.s; } },
+    { n: '우주비행사', f: c => { const p = person({ suit: 0xf1f3f5, c, noScarf: true });
+      const gl = new T.Mesh(S_(.3, 20, 16), new T.MeshStandardMaterial({ color: 0x9ad6ff, transparent: true, opacity: .35, roughness: .05, metalness: .2 })); gl.position.set(-.06, 1.82, 0); p.up.add(gl);
+      p.up.add(mk(new T.BoxGeometry(.3, .45, .45), M(0xdee2e6), -.36, 1.4, 0), mk(new T.BoxGeometry(.04, .14, .14), M(c), .2, 1.42, 0));
+      const ring = mk(new T.TorusGeometry(.2, .04, 8, 18), M(0xadb5bd), -.06, 1.58, 0); ring.rotation.x = Math.PI / 2; p.up.add(ring);
+      return p.s; } },
+    { n: '경찰', f: c => { const p = person({ suit: 0x1e3a8a, pants: 0x1e3a8a, mitt: 0xffffff, c });
+      p.hat.add(mk(new T.CylinderGeometry(.2, .17, .14, 16), M(0x1e3a8a), 0, .04, 0), mk(new T.BoxGeometry(.16, .03, .3), blk, .16, -.03, 0), mk(new T.BoxGeometry(.04, .07, .07), gold, .19, .06, 0));
+      p.up.add(mk(new T.BoxGeometry(.04, .09, .07), gold, .19, 1.45, .12));
+      const wh = new T.Group(); wh.add(mk(new T.BoxGeometry(.12, .06, .06), M(0xc0c0c0))); prop(p.arms[1], wh);
+      return p.s; } },
+    { n: '해적 선장', f: c => { const p = person({ suit: 0x7a1f2b, pants: 0x3b2414, c });
+      const tc = mk(new T.CylinderGeometry(.32, .32, .08, 3), blk, 0, .02, 0); p.hat.add(tc); p.hat.add(mk(new T.CylinderGeometry(.16, .2, .18, 12), blk, 0, .1, 0), mk(new T.BoxGeometry(.04, .06, .06), wht, .18, .12, 0));
+      p.up.add(mk(new T.CylinderGeometry(.06, .06, .02, 12), blk, .12, 1.86, .07)).rotation.z = Math.PI / 2;
+      const bd = mk(S_(.15, 12, 10), M(0x4a2a12), .02, 1.68, 0); bd.scale.set(.7, 1, 1.1); p.up.add(bd);
+      const pr = new T.Group(); pr.position.set(-.1, 1.62, .32); p.up.add(pr);
+      pr.add(mk(S_(.1, 10, 8), M(0x2fb344), 0, .05, 0), mk(S_(.07, 10, 8), M(0x2fb344), .06, .17, 0), mk(new T.ConeGeometry(.03, .08, 6), M(0xffc21f), .13, .16, 0));
+      const tl = mk(new T.BoxGeometry(.04, .2, .06), M(0xe0313f), -.08, -.04, 0); tl.rotation.z = .5; pr.add(tl);
+      const sw = new T.Group(); sw.add(mk(new T.BoxGeometry(.03, .5, .07), M(0xd9d9d9, { metalness: .6, roughness: .2 }), 0, .3, 0), mk(new T.BoxGeometry(.06, .04, .18), gold, 0, .05, 0)); prop(p.arms[1], sw);
+      return p.s; } },
+    { n: '마법사', f: c => { const p = person({ suit: 0x5f3dc4, c });
+      const ht = mk(new T.ConeGeometry(.2, .62, 16), M(0x5f3dc4), 0, .3, 0); p.hat.add(ht); p.hat.add(mk(new T.CylinderGeometry(.32, .32, .03, 18), M(0x5f3dc4), 0, 0, 0));
+      for (let k = 0; k < 3; k++) p.hat.add(mk(new T.OctahedronGeometry(.04), gold, .1 + k * .02, .12 + k * .15, (k - 1) * .06));
+      p.hat.rotation.z = .25; p.s.userData.hat0 = .25;
+      const bd = mk(new T.ConeGeometry(.15, .45, 12), wht, .06, 1.55, 0); bd.rotation.z = Math.PI; p.up.add(bd);
+      const wd = new T.Group(); wd.add(mk(new T.CylinderGeometry(.015, .02, .45, 6), M(0x6b4423), 0, .22, 0)); const tip = new T.Mesh(S_(.05, 8, 6), new T.MeshBasicMaterial({ color: 0xfff3a3 })); tip.position.y = .47; wd.add(tip); prop(p.arms[1], wd);
+      return p.s; } },
+    { n: '의사', f: c => { const p = person({ suit: 0xf8f9fa, pants: 0x4dabf7, c, noScarf: true });
+      const st = mk(new T.TorusGeometry(.2, .02, 6, 18, Math.PI * 1.3), blk, -.02, 1.55, 0); st.rotation.x = Math.PI / 2; st.rotation.z = -.6; p.up.add(st); p.up.add(mk(new T.CylinderGeometry(.05, .05, .02, 12), M(0xadb5bd), .2, 1.33, .1)).rotation.z = Math.PI / 2;
+      p.hat.add(mk(new T.CylinderGeometry(.2, .2, .05, 16), M(c), 0, -.02, 0));
+      const mr = mk(new T.CylinderGeometry(.07, .07, .015, 14), M(0xe9ecef, { metalness: .8, roughness: .15 }), .16, 0, 0); mr.rotation.z = Math.PI / 2; p.hat.add(mr);
+      return p.s; } },
+    { n: '공사 반장', f: c => { const p = person({ suit: 0x1c7ed6, pants: 0x1c4f8a, mitt: 0x8d6e63, c, noScarf: true });
+      p.up.add(mk(new T.CylinderGeometry(.25, .31, .4, 16), M(0xff7a00), -.08, 1.38, 0), mk(new T.CylinderGeometry(.255, .315, .05, 16), M(0xf1f3f5, { emissive: 0x666666 }), -.08, 1.4, 0));
+      p.hat.add(mk(new T.SphereGeometry(.21, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffd43b, { roughness: .35 }), 0, -.02, 0), mk(new T.BoxGeometry(.18, .025, .36), M(0xffd43b), .13, -.02, 0));
+      const sh = new T.Group(); sh.add(mk(new T.CylinderGeometry(.02, .02, .6, 6), M(0x8d6e63), 0, .3, 0), mk(new T.BoxGeometry(.16, .2, .03), M(0x868e96, { metalness: .5 }), 0, .66, 0)); prop(p.arms[1], sh);
+      return p.s; } },
+    { n: '록스타', f: c => { const p = person({ suit: 0x212529, pants: 0x343a40, c });
+      [-1, 1].forEach(k => p.up.add(mk(new T.BoxGeometry(.03, .07, .1), blk, .14, 1.86, k * .07)));
+      for (let k = 0; k < 6; k++) { const sp = mk(new T.ConeGeometry(.06, .25, 6), M(c), -.06 + Math.cos(k) * .1, .05, Math.sin(k * 1.7) * .12); sp.rotation.z = (k - 2.5) * .25; p.hat.add(sp); }
+      const gt = new T.Group(); gt.add(mk(S_(.17, 12, 10), M(0xe03131), 0, 0, 0)).scale.set(1, 1.2, .35); gt.add(mk(new T.BoxGeometry(.05, .55, .04), M(0x3b2414), 0, .4, 0));
+      gt.position.set(.25, 1.2, -.05); gt.rotation.z = -1.1; p.up.add(gt);
+      return p.s; } },
+    { n: '선생님', f: c => { const p = person({ suit: 0x2f9e44, pants: 0x495057, c });
+      [-1, 1].forEach(k => { const r = mk(new T.TorusGeometry(.05, .012, 6, 14), blk, .15, 1.85, k * .075); r.rotation.y = Math.PI / 2; p.up.add(r); });
+      p.hat.add(mk(S_(.2, 14, 10), M(0x3b2414), -.04, -.02, 0)).scale.set(1, .55, 1);
+      const bk = new T.Group(); bk.add(mk(new T.BoxGeometry(.22, .3, .06), M(c)), mk(new T.BoxGeometry(.2, .28, .065), wht, .01, 0, 0)); prop(p.arms[0], bk);
+      const pt = new T.Group(); pt.add(mk(new T.CylinderGeometry(.012, .015, .7, 6), M(0x8d6e63), 0, .35, 0), mk(S_(.025, 6, 6), M(0xe0313f), 0, .7, 0)); prop(p.arms[1], pt);
+      return p.s; } }
+  ];
   function flagTex(name, c) {
     const fc = document.createElement('canvas'); fc.width = 256; fc.height = 128; const f = fc.getContext('2d');
     f.fillStyle = c; f.fillRect(0, 0, 256, 128); f.fillStyle = '#fff'; f.font = '900 70px "Black Han Sans",sans-serif'; f.textAlign = 'center'; f.fillText(name.slice(0, 5), 128, 92);
     return new T.CanvasTexture(fc);
   }
-  function sled(c, name) {
+  function sled(c, name, idx) {
+    const A = ANIMALS[(idx || 0) % ANIMALS.length], P = RIDERS[(idx || 0) % RIDERS.length];
     const g = new T.Group(), cm = M(c, { roughness: .35 }), car = new T.Group(); g.add(car);
     car.add(mk(new T.BoxGeometry(1.5, .55, 1.05), cm, 0, .62, 0), mk(new T.BoxGeometry(.28, .75, 1.05), cm, -.68, 1.02, 0), mk(new T.BoxGeometry(1.52, .08, 1.07), gold, 0, .92, 0));
     [-1, 1].forEach(s => { const r = mk(runnerG, gold, 0, .95, s * .45); r.rotation.z = Math.PI * 1.22; car.add(r); car.add(mk(new T.BoxGeometry(1.7, .06, .07), gold, 0, .12, s * .45)); });
     const sack = mk(sackG, sackM, -.52, 1.32, 0); sack.scale.set(.85, 1, .95); car.add(sack);
     car.add(mk(new T.BoxGeometry(.3, .26, .3), M(0x2b9348), -.38, 1.05, .33), mk(new T.BoxGeometry(.26, .22, .26), M(0x1f6feb), -.4, 1.03, -.33));
-    const santa = makeSanta(c); santa.position.set(-.02, 0, 0); car.add(santa);
-    const d = reindeer(c); d.position.set(1.95, 0, 0); g.add(d);
+    const santa = P.f(c); santa.position.set(-.02, 0, 0); car.add(santa);
+    const d = A.f(c); d.position.set(1.95, 0, 0); g.add(d);
     // 고삐: 산타 손 → 루돌프 목
     [-1, 1].forEach(s => {
-      const geo = new T.BufferGeometry().setFromPoints([new T.Vector3(.36, 1.3, s * .2), new T.Vector3(1.2, 1.05, s * .16), new T.Vector3(2.6, 1.3, s * .1)]);
+      const geo = new T.BufferGeometry().setFromPoints([new T.Vector3(.36, 1.3, s * .2), new T.Vector3(1.2, 1.05, s * .16), new T.Vector3(1.95 + A.rein[0], A.rein[1], s * .1)]);
       g.add(new T.Line(geo, new T.LineBasicMaterial({ color: 0x5a3a1a })));
     });
     g.add(mk(new T.BoxGeometry(1.1, .04, .04), gold, 1.15, .9, 0));
     g.add(mk(new T.CylinderGeometry(.03, .03, 1.5, 6), M(0x777777), -.7, 1.95, .38));
     const flag = new T.Mesh(new T.PlaneGeometry(.95, .48), new T.MeshStandardMaterial({ map: flagTex(name, c), side: T.DoubleSide })); flag.position.set(-.22, 2.45, .38); g.add(flag);
-    return { g, car, deer: d, flag, santa };
+    return { g, car, deer: d, flag, santa, cast: A.n + ' × ' + P.n };
   }
   const crown = new T.Group();
   { crown.add(mk(new T.CylinderGeometry(.3, .27, .22, 16, 1, true), gold)); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; crown.add(mk(new T.ConeGeometry(.07, .24, 8), gold, Math.cos(a) * .28, .22, Math.sin(a) * .28)); } crown.visible = false; scene.add(crown); }
@@ -1283,7 +1456,7 @@ const Arena = (() => {
     sleds.forEach(s => { scene.remove(s.g); scene.remove(s.sp); }); sleds = [];
     buildTrack(cs.length);
     cs.forEach((c, i) => {
-      const color = col(c.i), o = sled(color, c.name), z = (i - (cs.length - 1) / 2) * LW;
+      const color = col(c.i), o = sled(color, c.name, c.i != null ? c.i : i), z = (i - (cs.length - 1) / 2) * LW;
       o.g.position.set(X0 - 3, 0, z); scene.add(o.g);
       const cv = document.createElement('canvas'); cv.width = 320; cv.height = 170;
       const tex = new T.CanvasTexture(cv), sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false })); sp.renderOrder = 20; scene.add(sp);
@@ -1395,7 +1568,7 @@ const Arena = (() => {
       s.car.rotation.z = Math.sin(gait * .5) * .02 * (1 + run * 2);
       { const u = s.santa.userData, cheer = opened && s.lead;
         u.up.position.y = Math.abs(Math.sin(gait * .5)) * (.02 + run * .05);
-        u.hat.rotation.z = .45 + Math.sin(gait * .5) * (.08 + run * .15);
+        u.hat.rotation.z = u.hat0 + Math.sin(gait * .5) * (.08 + run * .15);
         u.arms[1].rotation.z = cheer ? 1.6 + Math.sin(t * 9) * .5 : Math.sin(gait) * run * .25;   // 이기면 손 흔들기
         u.arms[0].rotation.z = cheer ? 1.3 + Math.sin(t * 9 + 1) * .4 : -Math.sin(gait) * run * .25; }
       s.flag.rotation.y = Math.sin(t * 4 + s.ph) * .25;
@@ -1527,7 +1700,8 @@ const Arena = (() => {
       g.rotation.y += dt * 1.2; u.sp.material.rotation = 0;
     });
   }
-  return { update, award, clearGifts };
+  const cast = i => ANIMALS[i % ANIMALS.length].n + ' × ' + RIDERS[i % RIDERS.length].n;
+  return { update, award, clearGifts, cast };
 })();
 
 /* ---------- 진행자 ---------- */
