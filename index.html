@@ -321,6 +321,15 @@ body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:
 .voice.on{background:linear-gradient(180deg,#ef3d52,#c01b31);border-color:transparent}
 body.scr .caster p{font-size:clamp(18px,2vw,26px)}
 @media(max-width:600px){.camtag{display:none}.caster{left:8px;bottom:8px;max-width:94%;padding:8px 10px 8px 8px}.caster .mic{width:30px;height:30px;font-size:16px}.voice{top:8px;right:8px;font-size:12px;min-height:30px}}
+.pp{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:10px;background:var(--card)}
+.ppr{display:grid;grid-template-columns:10px minmax(0,1.3fr) minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.ppr:last-child{border-bottom:0}.ppr i{width:10px;height:10px;border-radius:50%}
+.ppr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ppr span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppr em{font-style:normal;font-size:11px;background:#fff1c2;color:#7a5200;border-radius:6px;padding:1px 5px;margin-left:4px}
+.ppr .won{color:#7a5200;font-weight:700}.ppr .out{color:var(--red)}.ppr time{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.ppr .kick{min-height:32px;padding:0 10px}.ppr .kick.armed{background:var(--red);color:#fff;border-color:transparent}
+.pp .note{padding:12px}
+@media(max-width:600px){.ppr{grid-template-columns:10px minmax(0,1fr) auto;row-gap:2px}.ppr span,.ppr time{grid-column:2}.ppr .kick{grid-column:3;grid-row:1/3}}
 .scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .scene{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:86px;padding:12px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .scene span{font-size:24px;line-height:1}.scene b{font-size:15px;margin-top:4px}.scene small{font-size:12px;color:var(--mut);font-weight:500}
@@ -804,6 +813,28 @@ function adminVoid(pin) {
   });
 }
 
+/* ---------- 참가자 관리 ---------- */
+/** 참가자 목록(진행자용) */
+function adminPeople(pin) {
+  auth_(pin);
+  return rows_(SH.P).filter(r => String(r[0])).map(r => ({
+    id: String(r[0]), name: String(r[1]), cohort: String(r[2]),
+    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || '')
+  }));
+}
+/** 참가자 내보내기: ids(한 명 또는 여러 명)를 참가자 시트에서 지웁니다. 당첨 기록은 남아요. */
+function adminKick(pin, ids) {
+  auth_(pin);
+  return locked_(() => {
+    const set = {}; [].concat(ids || []).forEach(i => { set[String(i)] = 1; });
+    const P = sh_(SH.P), R = rows_(SH.P);
+    let n = 0;
+    for (let k = R.length - 1; k >= 0; k--) if (set[String(R[k][0])]) { P.deleteRow(k + 2); n++; }
+    if (!n) throw new Error('지울 참가자를 찾지 못했어요. 이미 나갔을 수 있어요.');
+    return done_();
+  });
+}
+
 function adminReset(pin, what) {
   auth_(pin);
   return locked_(() => {
@@ -817,7 +848,7 @@ function adminReset(pin, what) {
   });
 }
 
-  return { setup, getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset };
+  return { setup, getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 }
 function FakeGAS() {
   const books = {};
@@ -837,6 +868,7 @@ function FakeGAS() {
     setFrozenRows() {}
     getRange(r, c, nr, nc) { return typeof r === 'string' ? new Rng(this, 1, 1, 0, 0) : new Rng(this, r, c, nr || 1, nc || 1); }
     deleteRows(r, n) { this.d.splice(r - 1, n); }
+    deleteRow(r) { this.d.splice(r - 1, 1); }
   }
   const ss = { getSheetByName: n => books[n] || null, insertSheet: n => (books[n] = new Sh()) };
   return {
@@ -1846,6 +1878,10 @@ function renderAdmin() {
 <h3>4. 추가 추첨 <span class="note">(순위와 별개로 깜짝 추첨)</span></h3><div class="btns"><select id="gsel" aria-label="선물"></select><select id="dmode" aria-label="추첨 방식"><option value="champ" id="dChamp">우승 ${UNIT()} 안에서</option><option value="weighted">점수만큼 확률 가중</option><option value="all">전체 균등</option></select><button data-a="draw" class="pri">추첨!</button></div>
 <div class="btns" style="margin-top:8px"><button data-a="void">직전 당첨자 불참 처리</button></div>
 <p class="note">이미 당첨된 사람은 다시 뽑히지 않아요. 불참 처리하면 선물 수량이 돌아오고 그 사람은 이후 추첨에서 빠져요.</p>
+<h3>참가자 관리 <span class="note" id="ppN"></span></h3>
+<div class="btns"><input id="ppQ" placeholder="이름으로 찾기" aria-label="이름으로 찾기" style="flex:1 1 160px;width:auto"><select id="ppC" aria-label="${UNIT()}별 보기" style="flex:0 1 150px"></select><button data-a="ppload">새로고침</button></div>
+<div id="ppList" class="pp"><p class="note">불러오는 중…</p></div>
+<p class="note">잘못 들어온 이름이나 장난 입장을 내보낼 수 있어요. 내보낸 사람 폰은 입장 화면으로 돌아가고, 당첨 기록은 그대로 남아요.</p>
 <h3>5. 설정</h3>
 <label>모임 이름 (맨 위 제목)<input id="cT" maxlength="40"></label>
 <label>팀을 부르는 말 <span class="note">— 모둠, 반, 기수, 팀, 조, 부서, 동아리…</span><input id="cU" maxlength="6" list="unitList" placeholder="팀"></label><datalist id="unitList"><option value="모둠"><option value="반"><option value="기수"><option value="팀"><option value="조"><option value="부서"><option value="동아리"><option value="학년"></datalist>
@@ -1856,8 +1892,9 @@ function renderAdmin() {
 <label>선물 (한 줄에 하나: 선물명 / 수량)<textarea id="cG" rows="4"></textarea></label>
 <button data-a="save" class="pri">설정 저장</button>
 <h3>초기화</h3><div class="btns"><button data-a="rwins" class="warn">경기 점수·우승 기록</button><button data-a="rall" class="warn">참가자·당첨 전체</button></div>`;
-    fillCfg(); fillFmt(); fillPz();
+    fillCfg(); fillFmt(); fillPz(); loadPeople();
   }
+  if (S.total !== ppTotal && ppTotal !== -1) { ppTotal = S.total; clearTimeout(loadPeople.t); loadPeople.t = setTimeout(loadPeople, 400); }
   const m = S.match;
   const tname = (m ? m.type : S.format.type) === 'solo' ? '개인전' : UNIT() + ' 대항';
   $('#mStat').textContent = tname + ' · ' + (!m || !m.results.length ? `${S.format.rounds === 1 ? '단판' : S.format.rounds + '판'} · 아직 시작 전` : m.done ? `${m.rounds}판 경기 끝 · 최종 우승 ${m.winner || '-'} · 배틀 시작을 누르면 새 경기가 시작돼요` : `${m.rounds}판 중 ${m.results.length}판 끝 · 다음은 ${m.results.length + 1}판째`);
@@ -1904,6 +1941,36 @@ async function applyScene(i, btn) {
   } catch (e) { toast(errMsg(e)); }
   btn.disabled = false;
 }
+/* 참가자 관리 */
+let people = [], ppTotal = -1;
+async function loadPeople() {
+  if (!pin) return;
+  try { people = await api('adminPeople', pin); ppTotal = S ? S.total : -1; drawPeople(); }
+  catch (e) { const m = errMsg(e); $('#ppList') && ($('#ppList').innerHTML = `<p class="note">${esc(/알 수 없는 요청/.test(m) ? '구글 Apps Script의 Code.gs를 새로 붙여 넣고 새 버전으로 배포하면 참가자 목록을 볼 수 있어요.' : m)}</p>`); }
+}
+function drawPeople() {
+  const box = $('#ppList'); if (!box) return;
+  const q = ($('#ppQ').value || '').trim(), cf = $('#ppC').value;
+  const teams = [...new Set(people.map(p => p.cohort))];
+  const opts = `<option value="">전체 ${UNIT()}</option>` + S.cohorts.map(c => c.name).concat(teams.filter(t => t && !S.cohorts.some(c => c.name === t))).map(t => `<option value="${esc(t)}">${esc(t)} (${people.filter(p => p.cohort === t).length})</option>`).join('');
+  if ($('#ppC').dataset.k !== opts) { $('#ppC').innerHTML = opts; $('#ppC').dataset.k = opts; $('#ppC').value = cf; }
+  const list = people.filter(p => (!q || p.name.includes(q)) && (!cf || p.cohort === cf)).sort((a, b) => b.at - a.at);
+  const dup = {}; people.forEach(p => { dup[p.name] = (dup[p.name] || 0) + 1; });
+  $('#ppN').textContent = `— 모두 ${people.length}명${q || cf ? ` · 보이는 ${list.length}명` : ''}`;
+  const hm = t => { if (!t) return ''; const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  box.innerHTML = list.length ? list.slice(0, 300).map(p => { const c = cohortOf(p.cohort); return `<div class="ppr">
+    <i style="background:${c ? col(c.i) : '#bbb'}"></i><b>${esc(p.name)}${dup[p.name] > 1 ? ' <em title="같은 이름이 여러 명이에요">같은 이름</em>' : ''}</b>
+    <span>${esc(p.cohort || '소속 없음')}${c || !p.cohort ? '' : ' <em title="지금 목록에 없는 팀이에요">목록에 없음</em>'}</span>
+    ${p.won && p.won !== '(불참)' ? `<span class="won">🎁 ${esc(p.won)}</span>` : p.won === '(불참)' ? '<span class="out">불참</span>' : '<span></span>'}
+    <time>${hm(p.at)}</time><button class="mini kick" data-kick="${esc(p.id)}">내보내기</button></div>`; }).join('') + (list.length > 300 ? `<p class="note">300명까지 보여요. 이름으로 찾아 주세요.</p>` : '')
+    : `<p class="note">${people.length ? '찾는 사람이 없어요.' : '아직 들어온 사람이 없어요.'}</p>`;
+}
+async function kick(id, btn) {
+  if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = '정말 내보내기'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = '내보내기'; } }, 3500); return; }
+  btn.disabled = true;
+  try { const p = people.find(x => x.id === id); apply(await api('adminKick', pin, [id])); people = people.filter(x => x.id !== id); ppTotal = S.total; drawPeople(); toast(`${p ? p.name + ' 님을' : '참가자를'} 내보냈어요.`); }
+  catch (e) { toast(errMsg(e)); btn.disabled = false; }
+}
 let draftP = [];
 function drawPz() {
   $('#pzList').innerHTML = draftP.map((z, i) => `<div class="pzr"><b>${z.place}위</b><input data-pz="${i}" data-f="gift" list="giftNames" maxlength="30" placeholder="선물 이름" value="${esc(z.gift)}"><input data-pz="${i}" data-f="count" type="number" min="1" max="50" inputmode="numeric" value="${z.count}" aria-label="${z.place}위 개수"><button class="x" data-pzx="${i}" aria-label="${z.place}위 삭제">×</button></div>`).join('') || '<p class="note">+ 순위 추가를 눌러 1위 선물부터 정해 주세요.</p>';
@@ -1928,6 +1995,7 @@ function fillCfg() {
 async function act(a, btn) {
   if (a === 'cadd') { const v = $('#cAdd').value.trim(); if (v && !draftC.includes(v)) { draftC.push(v); drawChips(); } $('#cAdd').value = ''; toast('추가했어요. 설정 저장을 눌러야 반영돼요.'); return; }
   if (a === 'pzadd') { const nx = draftP.length ? Math.max(...draftP.map(z => z.place)) + 1 : 1; draftP.push({ place: nx, gift: '', count: 1 }); drawPz(); const ins = $('#pzList').querySelectorAll('input[data-f=gift]'); ins[ins.length - 1].focus(); return; }
+  if (a === 'ppload') { loadPeople(); return; }
   if (a === 'cbulk') { $('#cBulk').hidden = !$('#cBulk').hidden; return; }
   if (a === 'crange') { const m = $('#cRange').value.match(/(\d+)\s*[~\-]\s*(\d+)\s*([^\s\d]*)/); if (!m) return toast('1~12기처럼 입력해 주세요.'); const s = +m[1], e = +m[2], suf = m[3] || UNIT(); if (e < s || e - s > 19) return toast('최대 20개까지 만들 수 있어요.'); draftC = []; for (let i = s; i <= e; i++) draftC.push(i + suf); drawChips(); toast('설정 저장을 눌러야 반영돼요.'); return; }
   if ((a === 'rall' || a === 'rwins') && !btn.classList.contains('armed')) {
@@ -2132,11 +2200,13 @@ $('#admin').addEventListener('click', async e => {
     return;
   }
   if (b.dataset.scene !== undefined) return applyScene(+b.dataset.scene, b);
+  if (b.dataset.kick !== undefined) return kick(b.dataset.kick, b);
   if (b.dataset.a) act(b.dataset.a, b);
 });
 $('#admin').addEventListener('input', e => { const i = e.target.dataset.pz; if (i === undefined || !draftP[i]) return; if (e.target.dataset.f === 'gift') draftP[i].gift = e.target.value; else draftP[i].count = Math.max(1, Math.min(50, Math.floor(Number(e.target.value)) || 1)); });
 $('#admin').addEventListener('change', e => { if (e.target.id === 'autoAw' && pin) api('adminPrizes', pin, draftP.filter(z => z.gift.trim()), e.target.checked).then(st => { apply(st); toast(e.target.checked ? '최종 결과 때 자동 지급해요.' : '자동 지급을 껐어요.'); }).catch(x => toast(errMsg(x))); });
-$('#admin').addEventListener('change', e => { if (e.target.id === 'fT' || e.target.id === 'fR') renderAdmin(); });
+$('#admin').addEventListener('change', e => { if (e.target.id === 'fT' || e.target.id === 'fR') renderAdmin(); if (e.target.id === 'ppC') drawPeople(); });
+$('#admin').addEventListener('input', e => { if (e.target.id === 'ppQ') drawPeople(); });
 $('#admin').addEventListener('keydown', e => { if (e.target.id === 'pin' && e.key === 'Enter') $('#pinGo').click(); });
 $('#fxX').addEventListener('click', () => { $('#fx').hidden = true; });
 $('#vic').addEventListener('click', e => { if (e.target.id === 'vx') closeVic(); });

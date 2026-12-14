@@ -10,7 +10,7 @@ const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: 
  * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
  * 그래서 휴대폰에 구글 계정이 여러 개 로그인돼 있어도 "파일을 열 수 없습니다"가 뜨지 않아요.
  * 배포: 실행 사용자 = 나, 액세스 권한 = 모든 사용자 (코드를 바꾸면 '새 버전'으로 다시 배포) */
-const API = { getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset };
+const API = { getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 function api_(fn, args) {
   let out;
   try {
@@ -488,6 +488,28 @@ function adminVoid(pin) {
     if (me) sh_(SH.P).getRange(me[3], 7).setValue('(불참)');
     const d = s.draw;
     if (d) { d.voided = true; put_({ draw: d }); }
+    return done_();
+  });
+}
+
+/* ---------- 참가자 관리 ---------- */
+/** 참가자 목록(진행자용) */
+function adminPeople(pin) {
+  auth_(pin);
+  return rows_(SH.P).filter(r => String(r[0])).map(r => ({
+    id: String(r[0]), name: String(r[1]), cohort: String(r[2]),
+    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || '')
+  }));
+}
+/** 참가자 내보내기: ids(한 명 또는 여러 명)를 참가자 시트에서 지웁니다. 당첨 기록은 남아요. */
+function adminKick(pin, ids) {
+  auth_(pin);
+  return locked_(() => {
+    const set = {}; [].concat(ids || []).forEach(i => { set[String(i)] = 1; });
+    const P = sh_(SH.P), R = rows_(SH.P);
+    let n = 0;
+    for (let k = R.length - 1; k >= 0; k--) if (set[String(R[k][0])]) { P.deleteRow(k + 2); n++; }
+    if (!n) throw new Error('지울 참가자를 찾지 못했어요. 이미 나갔을 수 있어요.');
     return done_();
   });
 }
