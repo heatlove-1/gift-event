@@ -12,6 +12,7 @@ window.GIFT_API = 'https://script.google.com/macros/s/AKfycby1c_MMaBLM6ZJ2qfA_e5
 <meta name="claude:search" content="모임 참석자들이 각자 휴대폰으로 접속해 기수별 팀을 이루어 응원 탭 배틀을 하고, 진행자가 선물을 추첨하는 실시간 이벤트 앱입니다. 기수별 3D 루돌프 썰매 레이스, 막대 그래프, 선물 남은 수량, 당첨자 목록, 슬롯처럼 돌아가는 추첨 화면이 한 페이지에 있습니다. 행사 경품 추첨기, 팀 대항 게임, 송년회 이벤트 도구.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#170b0e);--ink:light-dark(#1c1215,#fbeff1);--mut:light-dark(#6e5d62,#c7aeb4);--line:light-dark(#efdfe2,#3a2128);--soft:light-dark(#fff4f5,#241217);--red:#e0313f;--deep:#a8142a;--gold:#ffc83d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -220,6 +221,99 @@ body.scr .bar{height:30px}
 </style>
 <div id="vic" class="vic" hidden><div class="conf" id="vconf" style="z-index:1"></div><div class="vin" id="vin"></div></div>
 <div id="toast" class="toast" role="status"></div>
+<style id="theme">
+/* ===== 디자인 다듬기: 크리스마스 밤 + 금빛 포인트 ===== */
+:root{--bg:light-dark(#fbf6ef,#0d1430);--card:light-dark(#ffffff,#151e40);--ink:light-dark(#1d1a26,#f4f1ff);--mut:light-dark(#76707f,#a9afcf);--line:light-dark(#ece4d8,#2a3563);--soft:light-dark(#f5eee4,#1c2650);
+  --red:#d9243b;--deep:#9e0f26;--gold:#f6c453;--gold2:#e7a91c;--night:#0e1736;--night2:#1d2d63;--green:#1f8a5b;
+  --shadow:0 1px 2px rgba(20,16,40,.05),0 10px 28px -8px rgba(20,16,40,.16);--r:22px}
+body{font-family:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;
+  background:var(--bg) radial-gradient(circle at 12% 8%,light-dark(rgba(246,196,83,.10),rgba(246,196,83,.06)) 0,transparent 38%),var(--bg);-webkit-font-smoothing:antialiased}
+h2{font:800 21px/1.2 "Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.03em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:6px;height:18px;border-radius:3px;background:linear-gradient(var(--red),var(--gold))}
+h3{font-weight:800;letter-spacing:-.02em}
+/* 머리띠: 밤하늘 + 별 + 눈 */
+.top{position:relative;overflow:hidden;color:#fff;background:
+  radial-gradient(1.5px 1.5px at 8% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 22% 70%,#fff 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 41% 20%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 63% 55%,#fff 50%,transparent 51%),
+  radial-gradient(2px 2px at 78% 25%,#ffe9a8 50%,transparent 51%),radial-gradient(1px 1px at 92% 65%,#fff 50%,transparent 51%),
+  radial-gradient(120% 140% at 85% -20%,#3a2a7a 0,transparent 55%),linear-gradient(135deg,var(--night) 0%,var(--night2) 60%,#5b1636 130%)}
+.top::after{content:"";position:absolute;inset:-40px 0 0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 80px 80px,#fff 50%,transparent 51%),radial-gradient(2.5px 2.5px at 140px 20px,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 190px 110px,#fff 50%,transparent 51%);
+  background-size:220px 140px;animation:snowfall 14s linear infinite}
+@keyframes snowfall{to{background-position:0 140px}}
+.hd{position:relative;z-index:1;padding-block:22px 18px}
+.top h1{font:400 clamp(30px,5.6vw,50px)/1.02 "Black Han Sans",sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.28),0 0 24px rgba(255,214,120,.35)}
+.top h1::before{content:"🎁";margin-right:.25em;font-size:.82em;vertical-align:.06em;text-shadow:none}
+.stat{display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-size:13px;font-weight:600;opacity:1;color:#ffe9b8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:4px 12px;border-radius:999px}
+.tabs{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);border-radius:16px;padding:5px}
+.tabs button{border-radius:11px;font-weight:700;color:rgba(255,255,255,.82)}
+.tabs button.on{background:linear-gradient(180deg,#fff,#ffe9b8);color:var(--deep);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+/* 리본 대신 전구 줄 */
+.ribbon{height:18px;position:relative;background:linear-gradient(var(--night2),var(--night2)) 0 2px/100% 2px no-repeat;
+  background-color:transparent;margin-top:-1px}
+.ribbon::before{content:"";position:absolute;left:0;right:0;top:3px;height:12px;background:
+  radial-gradient(5px 6px at 12px 6px,#ff5f6d 70%,transparent 72%),radial-gradient(5px 6px at 40px 6px,#ffd34d 70%,transparent 72%),
+  radial-gradient(5px 6px at 68px 6px,#4dd0ff 70%,transparent 72%),radial-gradient(5px 6px at 96px 6px,#6be08a 70%,transparent 72%);
+  background-size:112px 12px;filter:drop-shadow(0 0 4px rgba(255,220,120,.9));animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{filter:drop-shadow(0 0 1px rgba(255,220,120,.3)) brightness(.75)}}
+.demo{background:linear-gradient(90deg,#fff4d6,#ffe7a6,#fff4d6);color:#5a3d00;font-weight:600;border-bottom:1px solid #f1d38a}
+/* 카드 */
+.grid{gap:20px;padding-block:22px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+label{font-weight:700;color:var(--ink)}
+input,select,textarea{border:1.5px solid var(--line);background:var(--soft);border-radius:14px;transition:border-color .15s,background .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{background:var(--card);border-color:var(--gold2);box-shadow:0 0 0 4px rgba(246,196,83,.22);outline:none}
+button{border-radius:14px;font-weight:700;transition:transform .08s,box-shadow .15s,filter .15s}
+button:active{transform:translateY(1px)}
+.big,.pri{background:linear-gradient(180deg,#ef3d52 0%,var(--red) 55%,#c01b31 100%);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 18px -6px rgba(217,36,59,.6)}
+.big:hover,.pri:hover{filter:brightness(1.05)}
+.big{min-height:58px;font-size:18px;letter-spacing:-.01em;border-radius:16px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.chips button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c,#bbb)}
+.chips button.on{box-shadow:0 6px 16px -6px var(--c,#000)}
+.chips button.on::before{background:#fff}
+.mecard{background:linear-gradient(135deg,var(--card),var(--soft))}
+.mecard .won{background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:0 4px 10px -4px rgba(231,169,28,.8)}
+/* 무대: 밤 무대 */
+.stage{border-radius:28px;background:radial-gradient(120% 80% at 50% 0%,#2a3d80 0%,var(--night) 70%);color:#fff;box-shadow:0 20px 50px -20px rgba(14,23,54,.6);padding:26px 18px}
+.stage .kick{color:var(--gold);letter-spacing:.02em}
+.stage .sub{color:#c9d2f3}
+.stage .huge{background:linear-gradient(180deg,#fff 20%,#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.stage .disp.mid{color:#fff}
+.stage .rank li{border-color:rgba(255,255,255,.12)}
+.stage .rank li span:last-child{color:var(--gold)}
+.stage .aw li{border-color:rgba(255,255,255,.12)}
+.arena{border-radius:20px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:#fff}
+.tap{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 32%),var(--red);
+  box-shadow:0 10px 0 rgba(0,0,0,.28),0 0 0 8px rgba(255,255,255,.12),0 22px 40px rgba(0,0,0,.45);position:relative}
+.tap::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(255,255,255,.35);animation:ring 1.2s ease-out infinite}
+@keyframes ring{from{transform:scale(.85);opacity:1}to{transform:scale(1.15);opacity:0}}
+.tap:active,.tap.hit{box-shadow:0 4px 0 rgba(0,0,0,.28),0 0 0 8px rgba(255,255,255,.12),0 10px 20px rgba(0,0,0,.4)}
+.gift{background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:0 6px 14px -6px rgba(231,169,28,.9)}
+.qr{border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stage .url{color:#c9d2f3}
+/* 옆 카드 */
+.bar{height:24px;border-radius:999px;background:var(--soft)}
+.bar b{border-radius:999px;background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%)!important;background-blend-mode:normal}
+.row .v{font-weight:800}
+.gl{border-color:var(--line)}.gl span:last-child{background:var(--soft);border-radius:999px;padding:1px 10px;font-size:14px}
+.wins li b{color:var(--red)}
+.callout{border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.camtag{background:rgba(14,23,54,.6);backdrop-filter:blur(6px);border-radius:999px;padding:4px 10px}
+/* 진행 콘솔 */
+.admin h3{display:flex;align-items:center;gap:8px;margin-top:26px;padding-top:18px;border-top:1px dashed var(--line)}
+.admin h3:first-of-type{border-top:0;padding-top:0}
+.mini{border-radius:999px}
+.warn{border-radius:12px}
+/* 오버레이 */
+.fx{background:radial-gradient(80% 60% at 50% 40%,rgba(42,61,128,.95),rgba(8,12,30,.97))}
+.reel{border-radius:28px;box-shadow:0 0 0 6px var(--red),0 0 0 12px var(--gold),0 30px 60px rgba(0,0,0,.5)}
+.fxg{background:linear-gradient(180deg,#ffe08a,var(--gold))}
+.toast{border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600}
+@media(max-width:600px){.hd{padding-block:16px 12px}.card{padding:18px}.stage{border-radius:24px}}
+</style>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -859,7 +953,7 @@ function renderJoin() {
   const key = S.cohorts.map(c => c.name).join('|') + pickC;
   if (key !== chipKey) {
     chipKey = key;
-    $('#chips').innerHTML = S.cohorts.map(c => `<button data-c="${esc(c.name)}" class="${c.name === pickC ? 'on' : ''}" style="${c.name === pickC ? 'background:' + col(c.i) : ''}">${esc(c.name)}</button>`).join('');
+    $('#chips').innerHTML = S.cohorts.map(c => `<button data-c="${esc(c.name)}" class="${c.name === pickC ? 'on' : ''}" style="--c:${col(c.i)};${c.name === pickC ? 'background:' + col(c.i) : ''}">${esc(c.name)}</button>`).join('');
   }
   if (me) {
     const c = cohortOf(me.cohort);
@@ -1084,7 +1178,13 @@ const Arena = (() => {
 
   /* 썰매 */
   const runnerG = new T.TorusGeometry(.95, .05, 6, 24, Math.PI * .55), sackG = new T.SphereGeometry(.42, 14, 12), sackM = M(0xc8102e);
-  function reindeer() {
+  const furCache = {};
+  function fur(c) { // 팀 색을 섞은 털 색(사슴 느낌은 유지)
+    if (!furCache[c]) { const k = new T.Color(0x8b5a2b).lerp(new T.Color(c), .6); furCache[c] = M(k.getHex(), { roughness: .75 }); }
+    return furCache[c];
+  }
+  function reindeer(c) {
+    const brown = fur(c), team = M(c, { roughness: .45 });
     const g = new T.Group(), body = new T.Group(); g.add(body);
     const tor = mk(new T.CylinderGeometry(.32, .3, 1.15, 12), brown, 0, .95, 0); tor.rotation.z = Math.PI / 2; body.add(tor);
     body.add(mk(new T.SphereGeometry(.31, 12, 10), brown, .55, .95, 0), mk(new T.SphereGeometry(.3, 12, 10), brown, -.55, .95, 0));
@@ -1095,11 +1195,40 @@ const Arena = (() => {
       const a = mk(new T.CylinderGeometry(.035, .035, .55, 6), dark, .88, 2.0, s * .14); a.rotation.x = s * -.45; body.add(a);
       const a2 = mk(new T.CylinderGeometry(.03, .03, .3, 6), dark, .98, 2.15, s * .26); a2.rotation.z = -.9; body.add(a2);
     });
-    const collar = mk(new T.TorusGeometry(.2, .05, 6, 16), red, .78, 1.25, 0); collar.rotation.y = Math.PI / 2; collar.rotation.x = .6; body.add(collar);
+    const collar = mk(new T.TorusGeometry(.2, .05, 6, 16), team, .78, 1.25, 0); collar.rotation.y = Math.PI / 2; collar.rotation.x = .6; body.add(collar);
+    body.add(mk(new T.SphereGeometry(.07, 10, 8), gold, .9, 1.12, 0));                       // 방울
+    const blanket = mk(new T.CylinderGeometry(.335, .335, .6, 16, 1, true, 0, Math.PI), team, -.02, .97, 0); blanket.rotation.z = Math.PI / 2; blanket.rotation.y = Math.PI / 2; blanket.material.side = T.DoubleSide; body.add(blanket);   // 등 담요
+    [-1, 1].forEach(s => { const e = mk(new T.TorusGeometry(.335, .025, 6, 20, Math.PI), gold, -.02 + s * .3, .97, 0); e.rotation.y = Math.PI / 2; body.add(e); });
     const legs = [[.4, .18], [.4, -.18], [-.4, .18], [-.4, -.18]].map(([x, z]) => {
       const p = new T.Group(); p.position.set(x, .75, z); p.add(mk(new T.CylinderGeometry(.07, .055, .72, 8), dark, 0, -.36, 0)); g.add(p); return p;
     });
     g.userData = { body, legs }; return g;
+  }
+  /* 산타 할아버지(옷은 빨강, 목도리는 팀 색) */
+  const skinM = M(0xf4c9a8, { roughness: .8 }), suitM = M(0xd62839, { roughness: .55 }), furM = M(0xffffff, { roughness: 1 }), beltM = M(0x1b1b1b, { roughness: .4 }), mitM = M(0x2b9348);
+  function makeSanta(c) {
+    const s = new T.Group(), up = new T.Group(); s.add(up);
+    s.add(mk(new T.BoxGeometry(.5, .22, .52), suitM, .08, 1.02, 0));                            // 무릎
+    const torso = mk(new T.CylinderGeometry(.24, .3, .56, 16), suitM, -.08, 1.36, 0); up.add(torso);
+    up.add(mk(new T.CylinderGeometry(.305, .305, .08, 16), beltM, -.08, 1.2, 0), mk(new T.BoxGeometry(.06, .1, .12), gold, .22, 1.2, 0));
+    up.add(mk(new T.CylinderGeometry(.06, .06, .5, 8), furM, .16, 1.38, 0));                    // 옷 앞 흰 털
+    const scarf = mk(new T.TorusGeometry(.2, .065, 8, 18), M(c, { roughness: .6 }), -.06, 1.62, 0); scarf.rotation.x = Math.PI / 2; up.add(scarf);
+    up.add(mk(new T.SphereGeometry(.19, 16, 14), skinM, -.06, 1.8, 0));                         // 얼굴
+    const beard = mk(new T.SphereGeometry(.18, 14, 12), furM, .04, 1.68, 0); beard.scale.set(.8, 1.15, 1.05); up.add(beard);
+    up.add(mk(new T.SphereGeometry(.045, 8, 6), M(0xf08a8a), .13, 1.8, 0));                      // 코
+    [-1, 1].forEach(k => up.add(mk(new T.SphereGeometry(.025, 6, 6), beltM, .11, 1.87, k * .07)));
+    const hat = new T.Group(); hat.position.set(-.08, 1.93, 0); hat.rotation.z = .45; up.add(hat);
+    hat.add(mk(new T.ConeGeometry(.19, .42, 16), suitM, 0, .2, 0));
+    const brim = mk(new T.TorusGeometry(.18, .055, 8, 20), furM, 0, 0, 0); brim.rotation.x = Math.PI / 2; hat.add(brim);
+    hat.add(mk(new T.SphereGeometry(.07, 10, 8), furM, 0, .43, 0));
+    const arms = [-1, 1].map(k => {
+      const p = new T.Group(); p.position.set(-.06, 1.5, k * .26); up.add(p);
+      const a = mk(new T.CylinderGeometry(.075, .065, .42, 10), suitM, .18, -.12, 0); a.rotation.z = -1.15; p.add(a);
+      p.add(mk(new T.SphereGeometry(.08, 10, 8), mitM, .4, -.22, -k * .05));
+      return p;
+    });
+    s.userData = { up, arms, hat };
+    return s;
   }
   function flagTex(name, c) {
     const fc = document.createElement('canvas'); fc.width = 256; fc.height = 128; const f = fc.getContext('2d');
@@ -1110,12 +1239,19 @@ const Arena = (() => {
     const g = new T.Group(), cm = M(c, { roughness: .35 }), car = new T.Group(); g.add(car);
     car.add(mk(new T.BoxGeometry(1.5, .55, 1.05), cm, 0, .62, 0), mk(new T.BoxGeometry(.28, .75, 1.05), cm, -.68, 1.02, 0), mk(new T.BoxGeometry(1.52, .08, 1.07), gold, 0, .92, 0));
     [-1, 1].forEach(s => { const r = mk(runnerG, gold, 0, .95, s * .45); r.rotation.z = Math.PI * 1.22; car.add(r); car.add(mk(new T.BoxGeometry(1.7, .06, .07), gold, 0, .12, s * .45)); });
-    car.add(mk(sackG, sackM, -.25, 1.15, 0), mk(new T.BoxGeometry(.38, .32, .38), M(0x2b9348), .28, 1.06, .17), mk(new T.BoxGeometry(.3, .26, .3), M(0x1f6feb), .32, 1.02, -.2));
-    const d = reindeer(); d.position.set(1.95, 0, 0); g.add(d);
+    const sack = mk(sackG, sackM, -.52, 1.32, 0); sack.scale.set(.85, 1, .95); car.add(sack);
+    car.add(mk(new T.BoxGeometry(.3, .26, .3), M(0x2b9348), -.38, 1.05, .33), mk(new T.BoxGeometry(.26, .22, .26), M(0x1f6feb), -.4, 1.03, -.33));
+    const santa = makeSanta(c); santa.position.set(-.02, 0, 0); car.add(santa);
+    const d = reindeer(c); d.position.set(1.95, 0, 0); g.add(d);
+    // 고삐: 산타 손 → 루돌프 목
+    [-1, 1].forEach(s => {
+      const geo = new T.BufferGeometry().setFromPoints([new T.Vector3(.36, 1.3, s * .2), new T.Vector3(1.2, 1.05, s * .16), new T.Vector3(2.6, 1.3, s * .1)]);
+      g.add(new T.Line(geo, new T.LineBasicMaterial({ color: 0x5a3a1a })));
+    });
     g.add(mk(new T.BoxGeometry(1.1, .04, .04), gold, 1.15, .9, 0));
     g.add(mk(new T.CylinderGeometry(.03, .03, 1.5, 6), M(0x777777), -.7, 1.95, .38));
     const flag = new T.Mesh(new T.PlaneGeometry(.95, .48), new T.MeshStandardMaterial({ map: flagTex(name, c), side: T.DoubleSide })); flag.position.set(-.22, 2.45, .38); g.add(flag);
-    return { g, car, deer: d, flag };
+    return { g, car, deer: d, flag, santa };
   }
   const crown = new T.Group();
   { crown.add(mk(new T.CylinderGeometry(.3, .27, .22, 16, 1, true), gold)); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; crown.add(mk(new T.ConeGeometry(.07, .24, 8), gold, Math.cos(a) * .28, .22, Math.sin(a) * .28)); } crown.visible = false; scene.add(crown); }
@@ -1257,6 +1393,11 @@ const Arena = (() => {
       s.deer.userData.legs.forEach((l, j) => { l.rotation.z = Math.sin(gait + (j % 2 ? Math.PI : 0) + (j > 1 ? Math.PI / 2 : 0)) * (.15 + run * .6); });
       s.deer.userData.body.position.y = Math.abs(Math.sin(gait)) * (.04 + run * .16);
       s.car.rotation.z = Math.sin(gait * .5) * .02 * (1 + run * 2);
+      { const u = s.santa.userData, cheer = opened && s.lead;
+        u.up.position.y = Math.abs(Math.sin(gait * .5)) * (.02 + run * .05);
+        u.hat.rotation.z = .45 + Math.sin(gait * .5) * (.08 + run * .15);
+        u.arms[1].rotation.z = cheer ? 1.6 + Math.sin(t * 9) * .5 : Math.sin(gait) * run * .25;   // 이기면 손 흔들기
+        u.arms[0].rotation.z = cheer ? 1.3 + Math.sin(t * 9 + 1) * .4 : -Math.sin(gait) * run * .25; }
       s.flag.rotation.y = Math.sin(t * 4 + s.ph) * .25;
       if (!reduce && run > .15 && Math.random() < run * .9) {
         const p = puffs[puffI++ % puffs.length]; p.visible = true; p.position.set(s.x - .9, .15, s.z + (Math.random() - .5) * .9); p.scale.setScalar(1); p.userData = { life: 1, vx: -1 - Math.random() * 2, vy: .8 + Math.random() * 1.2 };
