@@ -333,6 +333,7 @@ body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:
 .reel{border-radius:28px;box-shadow:0 0 0 6px var(--red),0 0 0 12px var(--gold),0 30px 60px rgba(0,0,0,.5)}
 .fxg{background:linear-gradient(180deg,#ffe08a,var(--gold))}
 .toast{border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600}
+.arenaEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;background:rgba(14,23,54,.82);color:#fff;font-weight:800;font-size:clamp(15px,2.4vw,26px);padding:14px 22px;border-radius:16px;text-align:center;max-width:86%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .caster{position:absolute;left:12px;bottom:12px;z-index:4;text-align:left;display:flex;gap:10px;align-items:flex-start;max-width:min(560px,78%);background:rgba(255,255,255,.95);color:#1c1215;border-radius:18px 18px 18px 6px;padding:10px 14px 10px 10px;box-shadow:0 10px 28px rgba(0,0,0,.28);pointer-events:none}
 .caster .mic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:linear-gradient(180deg,#ef3d52,#c01b31);box-shadow:0 0 0 3px rgba(217,36,59,.2)}
 .caster b{display:block;font-size:11px;letter-spacing:.06em;color:#d9243b;font-weight:800}
@@ -1932,6 +1933,8 @@ const Arena = (() => {
   const co = document.createElement('div'); co.className = 'callout'; el.appendChild(co);
   const tag = document.createElement('div'); tag.className = 'camtag'; el.appendChild(tag);
   /* ===== 중계석: 경기 중 사이사이 해설 (원하면 음성으로도) ===== */
+  const emptyEl = document.createElement('div'); emptyEl.className = 'arenaEmpty'; emptyEl.hidden = true; el.appendChild(emptyEl);
+  function emptyMsg(m) { if (emptyEl.textContent !== m) emptyEl.textContent = m; emptyEl.hidden = !m; }
   const castEl = document.createElement('div'); castEl.className = 'caster'; castEl.hidden = true;
   castEl.innerHTML = '<span class="mic">🎙</span><div><b>현장 중계</b><p></p></div>'; el.appendChild(castEl);
   const vbtn = document.createElement('button'); vbtn.className = 'voice'; el.appendChild(vbtn);
@@ -2064,7 +2067,11 @@ const Arena = (() => {
         const text = !raced ? '출발 대기' : !x ? '' : fin ? `총 ${v}점` : `${v}${PU(r)}`, lead = !!x && s.key === leadK, mine = !!x && s.key === myK;
         if (text !== s.text || lead !== s.lead || mine !== s.mine || s.lbl !== nm) { s.text = text; s.lead = lead; s.mine = mine; s.lbl = nm; label(s); }
       });
+      // 썰매가 하나도 없을 때 안내 (타이밍 게임은 멈춘 사람부터 썰매가 나타남)
+      const none = !sleds.some(s => s.g.visible), tm = raced && !done && MD(r) === 'timing';
+      emptyMsg(none ? (tm ? `🤫 마음속으로 ${r.target}초 세는 중… 멈춘 사람부터 썰매가 출발해요` : raced && done ? '이번 판은 점수를 받은 사람이 없어요' : '참가자가 들어오면 썰매에 타요 🛷') : '');
     } else {
+      emptyMsg('');
       const tot = {};
       if (fin) (S.result.standings || []).forEach(x => { tot[x.name] = x.total; });
       const vals = S.cohorts.map(c => fin ? (tot[c.name] || 0) : raced ? c.avg : c.present), top = Math.max(0, ...vals);
