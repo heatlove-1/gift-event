@@ -2293,7 +2293,7 @@ function renderAdmin() {
 <p class="note">개인전은 각자 탭 수로 순위를 매기고, 상위 8명이 썰매를 타요. 등수별 점수를 1위부터 쉼표로 적어요. 여러 판이면 판마다 받은 점수를 더한 총점으로 최종 우승을 가려요(동점이면 판 우승 많은 ${UNIT()}).</p>
 <p class="note" id="mStat"></p><p class="note" id="fHint" style="color:var(--red);font-weight:700"></p>
 <h3>2. 경기 진행</h3>
-<div class="btns"><select id="gm" aria-label="게임 종류" style="flex:0 1 160px"><option value="tap">👆 탭 배틀</option><option value="shake">📳 흔들기 배틀</option><option value="timing">⏱ 타이밍 게임</option><option value="quiz">⭕ OX 퀴즈</option></select><select id="secs" aria-label="배틀 시간" style="flex:0 1 110px"><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
+<div class="btns"><select id="gm" aria-label="게임 종류" style="flex:0 1 160px"><option value="tap">👆 탭 배틀</option><option value="timing">⏱ 타이밍 게임</option><option value="quiz">⭕ OX 퀴즈</option></select><select id="secs" aria-label="배틀 시간" style="flex:0 1 110px"><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
 <p class="note" id="gmHint">이 버튼만 누르면 돼요. 배틀이 끝나면 결과가, 마지막 판이 끝나면 최종 집계가 자동으로 떠요.</p>
 <div id="quizBox" hidden><label>OX 퀴즈 문제 (한 줄에 하나: 문제 / O 또는 X)<textarea id="quizT" rows="5" placeholder="지구는 태양 둘레를 돈다 / O&#10;고래는 물고기다 / X&#10;우리 학교 개교기념일은 5월이다 / O"></textarea></label>
 <div class="btns"><button data-a="quizsave">문제 저장</button><span class="note" id="quizInfo"></span></div></div>
@@ -2332,7 +2332,7 @@ function renderAdmin() {
 <div class="btns"><input id="newPin" type="password" maxlength="12" placeholder="새 PIN (숫자·영문 4~12자)" style="flex:1 1 200px;width:auto" autocomplete="new-password"><button data-a="pin">PIN 바꾸기</button></div>
 <h3>초기화</h3><div class="btns"><button data-a="rwins" class="warn">경기 점수·우승 기록</button><button data-a="rall" class="warn">참가자·당첨 전체</button></div>`;
     fillCfg(); fillFmt(); fillPz(); loadPeople(); drawCast();
-    $('#gm').value = store.get('gift.gm') || 'tap'; $('#quizT').value = quizText;
+    $('#gm').value = ['tap', 'timing', 'quiz'].includes(store.get('gift.gm')) ? store.get('gift.gm') : 'tap'; $('#quizT').value = quizText;
     if (!quizText && !adminInfo) { adminInfo = 1; api('adminCheck', pin).then(st => { pinDefault = !!st.pinDefault; quizText = st.quizText || ''; if ($('#quizT') && !$('#quizT').value) $('#quizT').value = quizText; renderAdmin(); }).catch(() => {}); }
   }
   if (S.total !== ppTotal && ppTotal !== -1) { ppTotal = S.total; clearTimeout(loadPeople.t); loadPeople.t = setTimeout(loadPeople, 400); }
@@ -2743,14 +2743,7 @@ $('#stage').addEventListener('click', async e => {
   if (b.id === 'bgmB') { Sound.bgm(!Sound.bgmOn); render(); }
   if (b.id === 'view3d') { use3D = !use3D; store.set('gift.3d', use3D ? '1' : '0'); render(); }
 });
-// 흔들기: 듣기는 항상 켜 두고(안드로이드·최신 크롬은 바로 들어옴), 권한을 묻는 기기(아이폰·일부 크롬)는 첫 터치 때 자동으로 물어봄
-if (window.DeviceMotionEvent) {
-  enableShake();
-  if (typeof DeviceMotionEvent.requestPermission === 'function') {
-    const ask = () => { DeviceMotionEvent.requestPermission().then(ok => { if (ok === 'granted') { motionOK = true; document.removeEventListener('pointerup', ask); renderStage(); } }).catch(() => {}); };
-    document.addEventListener('pointerup', ask);
-  } else motionOK = true;
-}
+// 흔들기 배틀은 기기마다 센서가 달라 빼 두었어요(예전 판 기록 표시용 코드만 남김)
 $('#rxBar').addEventListener('click', e => {
   const b = e.target.closest('button[data-rx]'); if (!b || !me) return;
   const t = Date.now(); if (t - (b.parentNode.t || 0) < 900) return; b.parentNode.t = t;
