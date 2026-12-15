@@ -2147,10 +2147,10 @@ const Arena = (() => {
     else if (opened) {
       // 결승선 장면 → 1위부터 차례로 정면 클로즈업 → 단체 사진 → 반복 (시상식이 끝나면 처음부터)
       if (!heroT0 || heroT0 < opened) heroT0 = now;
-      const ft = now - heroT0, order = sleds.filter(s => s.val >= 0 && (!s.solo || s.key)).sort((a, b) => b.val - a.val), n = order.length;
-      const u = (ft - 4200) % (n * HERO_MS + 5500);
+      const ft = now - heroT0, order = sleds.filter(s => s.val >= 0 && (!s.solo || s.key)).sort((a, b) => a.val - b.val), n = order.length;
+      const heroAll = (n - 1) * HERO_MS + HERO_MS * 2, u = (ft - 4200) % (heroAll + 5500);   // 꼴찌부터 → 1위는 두 배로 길게
       if (ft < 4200 || !n) mode = 'finale';
-      else if (u < n * HERO_MS) { const i = Math.floor(u / HERO_MS); heroS = order[i]; heroRk = 1 + order.filter(x => x.val > heroS.val).length; mode = 'hero' + i; }
+      else if (u < heroAll) { const i = Math.min(n - 1, Math.floor(u / HERO_MS)); heroS = order[i]; heroRk = 1 + order.filter(x => x.val > heroS.val).length; mode = 'hero' + i; }
       else mode = 'group';
     }
     else if (battle && srv >= battle.s - 3000 && srv <= battle.e + 1500) {
@@ -2158,7 +2158,7 @@ const Arena = (() => {
       mode = srv < battle.s ? (small ? 'behind' : 'side') : list[Math.floor((srv - battle.s) / 4500) % list.length];
       if (mode === 'chase' && !leader) mode = small ? 'behind' : 'side';
     } else mode = small ? 'behind' : 'side';
-    if (mode !== camMode) { camMode = mode; fastUntil = now + 900; if (heroS && mode.startsWith('hero')) callout(`${heroRk}위 ${heroS.name}`, heroS.color); }
+    if (mode !== camMode) { camMode = mode; fastUntil = now + 900; if (heroS && mode.startsWith('hero')) { callout(`${heroRk === 1 ? '🏆 ' : ''}${heroRk}위 ${heroS.name}`, heroS.color); if (heroRk === 1) { firework(heroS.x - 5, 9, heroS.z - 3, 70, 5); setTimeout(() => firework(heroS ? heroS.x - 3 : FIN, 10, heroS ? heroS.z - 6 : 0, 60, 5), 500); } } }
     tag.textContent = { side: '전체 화면', behind: '전체 화면', chase: '선두 추격 카메라', front: '결승선 카메라', top: '하늘 카메라', finale: '결승선', group: '단체 사진', award: '시상식' }[mode] || (heroS ? heroRk + '위 카메라' : '');
     const want = mode === 'finale' ? Math.min(FIN - 9, (minX + FIN) / 2 + 2) : small ? Math.min(FIN - 8, Math.max(X0 + 8, (minX + maxX) / 2 + 3)) : Math.min(FIN - 6, Math.max(X0 + 6, mean * .4 + maxX * .6 + 2));
     focus += (want - focus) * Math.min(1, dt * 1.5);
