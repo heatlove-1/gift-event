@@ -137,7 +137,7 @@ function build_() {
     result: jp_(st.result, null),
     draw: jp_(st.draw, null),
     format: fmt_(st),
-    indiv: ppl.filter(x => x.taps > 0).slice(0, 12),
+    indiv: ppl.slice(0, 12),   // 점수 0인 사람도 포함(개인전 썰매에 입장한 사람이 바로 보이게)
     match: jp_(st.match, null),
     prizes: prizes_(st),
     award: jp_(st.award, null),

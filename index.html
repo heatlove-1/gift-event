@@ -543,7 +543,7 @@ function build_() {
     result: jp_(st.result, null),
     draw: jp_(st.draw, null),
     format: fmt_(st),
-    indiv: ppl.filter(x => x.taps > 0).slice(0, 12),
+    indiv: ppl.slice(0, 12),   // 점수 0인 사람도 포함(개인전 썰매에 입장한 사람이 바로 보이게)
     match: jp_(st.match, null),
     prizes: prizes_(st),
     award: jp_(st.award, null),
@@ -1351,7 +1351,7 @@ function renderStage() {
     const head = r.of > 1 ? `${r.of}판 중 ${r.no}판째 · ` : '';
     if (t < r.startAt) {
       const what = md === 'timing' ? `정확히 <b>${r.target}초</b>에 멈추면 100점!` : md === 'quiz' ? `${r.qNo}/${r.qOf}번 문제 · 맞히고 빨리 낼수록 점수가 커요` : M_.how;
-      const perm = play && md === 'shake' && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function' && !shakeOK ? '<button id="shakeP" class="big" style="max-width:320px">📳 흔들기 켜기 (아이폰)</button>' : '';
+      const perm = play && md === 'shake' && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function' && !motionOK && !shakeLive ? '<button id="shakeP" class="big" style="max-width:320px">📳 흔들기 켜기</button>' : '';
       setStage(`<p class="kick">${head}${M_.n}${md === 'tap' || md === 'shake' ? ` ${r.secs}초` : ''}</p><div class="disp huge" id="cd"></div><p class="sub">준비! ${what}</p>${perm}`);
     } else if (t <= r.endAt) {
       if (md === 'quiz') {
@@ -1365,7 +1365,7 @@ function renderStage() {
         setStage(`<p class="kick">${head}남은 시간</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="cd"></div>`, r.type === 'solo' ? `<p class="sub">개인전! <b>각자 ${M_.u === '탭' ? '탭' : '흔든'} 수</b>로 겨뤄요. 상위 8명이 썰매를 타요.</p>${play ? '<p class="kick" id="myRank"></p>' : ''}` : `<p class="sub">${UNIT()}별 <b>1인당 평균</b>으로 겨뤄요. 인원이 적어도 불리하지 않아요.</p>`);
         showTap = play;
         if (showTap && myC) $('#tap').style.background = col(myC.i);
-        $('#tap small').textContent = md === 'shake' ? (shakeLive ? '폰을 흔들어요!' : '흔들기가 안 되면 눌러요') : '눌러서 응원!';
+        $('#tap small').textContent = md === 'shake' ? (shakeLive && shakeHit === (S.round && S.round.id) ? '폰을 흔들어요!' : '흔들거나 눌러요') : '눌러서 응원!';
       }
     } else setStage(`<p class="kick">${M_.n} 끝</p><div class="disp mid">결과 집계 중!</div><p class="sub">잠시 후 ${r.type === 'solo' ? '1등이' : '우승 ' + J(UNIT(), '이', '가')} 자동으로 발표돼요.</p>`);
   } else if (p === 'result' && S.result && S.result.solo) {
@@ -1457,13 +1457,15 @@ function floatRx(emo, ci, who) {
   if (mode === 'screen') Sound.play('pop');
 }
 /* 흔들기 */
-let shakeOK = false, shakeLive = false, lastShake = 0;
+let motionOK = false, shakeOK = false, shakeLive = false, lastShake = 0, lastAcc = null, shakeHit = '';
 function onMotion(e) {
-  const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+  const a = e.accelerationIncludingGravity || e.acceleration; if (!a || a.x == null) return;
   shakeLive = true;
-  const m = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2), t = Date.now();
+  // 직전 값과의 차이(흔든 세기)로 판단 — 기기마다 값이 달라서 중력 포함 크기만 보면 잘 안 잡힘
+  const x = a.x || 0, y = a.y || 0, z = a.z || 0, t = Date.now();
+  const d = lastAcc ? Math.abs(x - lastAcc[0]) + Math.abs(y - lastAcc[1]) + Math.abs(z - lastAcc[2]) : 0; lastAcc = [x, y, z];
   const r = S && S.round;
-  if (m > 22 && t - lastShake > 140 && r && MD(r) === 'shake' && now() >= r.startAt && now() <= r.endAt && me) { lastShake = t; myTaps++; vib(6); }
+  if (d > 14 && t - lastShake > 120 && r && MD(r) === 'shake' && now() >= r.startAt && now() <= r.endAt && me) { lastShake = t; myTaps++; shakeHit = r.id; vib(6); }
 }
 function enableShake() {
   if (shakeOK) return; shakeOK = true;
@@ -1487,7 +1489,7 @@ function renderBoard() {
   document.body.style.setProperty('--meTag', isSolo() ? '"나"' : '"우리"');
   if (live && S.round.type === 'solo') {
     $('#bdT').textContent = '개인 순위 TOP 10'; document.body.style.setProperty('--meTag', '"나"');
-    const list = (S.indiv || []).slice(0, 10), max = Math.max(1, ...list.map(x => x.taps));
+    const list = (S.indiv || []).filter(x => x.taps > 0).slice(0, 10), max = Math.max(1, ...list.map(x => x.taps));
     let rk = 0;
     $('#board').innerHTML = (list.length ? list.map((x, i) => { if (!i || x.taps !== list[i - 1].taps) rk = i + 1; const c = cohortOf(x.cohort); return `<div class="row${S.me && S.me.key === x.key ? ' me' : ''}">
       <span class="nm"><i style="background:${col(c ? c.i : i)}"></i>${rk}. ${esc(x.name)}</span>
@@ -2027,13 +2029,13 @@ const Arena = (() => {
     if (!solo && !S.cohorts.length) { el.hidden = true; return; }
     el.hidden = false; myC = me ? me.cohort : ''; myK = me && S.me ? S.me.key : '';
     const k = solo ? 'solo8' : S.cohorts.map(c => c.name + c.i).join('|') + JSON.stringify(S.casting || {});
-    if (k !== key) { key = k; kind = ''; build(solo ? Array.from({ length: 8 }, (_, i) => ({ name: '', i })) : S.cohorts); sleds.forEach(s => { s.solo = solo; s.key = ''; if (solo) { s.name = ''; setFlag(s, ''); label(s); } }); }
+    if (k !== key) { key = k; kind = ''; build(solo ? Array.from({ length: 8 }, (_, i) => ({ name: '', i })) : S.cohorts); sleds.forEach(s => { s.solo = solo; s.key = ''; s.g.visible = s.sp.visible = true; if (solo) { s.name = ''; setFlag(s, ''); label(s); } }); }
     const nk = raced ? r.id : 'lobby';
     if (nk !== kind) { kind = nk; win = ''; crown.visible = false; opened = 0; said = {}; lastLead = ''; pops.splice(0).forEach(g => scene.remove(g)); clearGifts(); awardQ.length = 0; sleds.forEach(s => { s.tx = X0 - 1.6; s.g.position.y = 0; s.g.rotation.y = 0; if (!raced) { s.x = s.tx; } }); }
     const done = raced && S.phase !== 'battle';
     const fin = done && S.result && S.result.final && S.result.of > 1;
     if (solo) {
-      const src = !raced ? [] : fin ? (S.result.standings || []).map(x => ({ key: x.key, name: x.name, v: x.total })) : (done && S.result.ranking ? S.result.ranking : S.indiv || []).map(x => ({ key: x.key, name: x.name, v: x.taps }));
+      const src = !raced ? (S.indiv || []).map(x => ({ key: x.key, name: x.name, v: 0 })) : fin ? (S.result.standings || []).map(x => ({ key: x.key, name: x.name, v: x.total })) : (done && S.result.ranking ? S.result.ranking : S.indiv || []).map(x => ({ key: x.key, name: x.name, v: x.taps }));
       const top = src.slice(0, 8), inTop = {};
       top.forEach(x => { inTop[x.key] = x; });
       const free = [];
@@ -2046,6 +2048,7 @@ const Arena = (() => {
         const x = s.key ? inTop[s.key] : null, v = x ? x.v : 0, nm = x ? x.name : '';
         s.tx = x ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6; s.val = x ? v : -1;
         if (nm !== s.name) { s.name = nm; setFlag(s, nm); }
+        s.g.visible = s.sp.visible = !!x;   // 빈 썰매는 숨김
         const text = !raced ? '출발 대기' : !x ? '' : fin ? `총 ${v}점` : `${v}${PU(r)}`, lead = !!x && s.key === leadK, mine = !!x && s.key === myK;
         if (text !== s.text || lead !== s.lead || mine !== s.mine || s.lbl !== nm) { s.text = text; s.lead = lead; s.mine = mine; s.lbl = nm; label(s); }
       });
@@ -2668,7 +2671,7 @@ $('#tap').addEventListener('pointerdown', e => {
   e.preventDefault();
   const r = S && S.round, t = now();
   if (!r || t < r.startAt || t > r.endAt) return;
-  if (MD(r) === 'shake' && shakeLive) { toast('폰을 흔들어 주세요! 📳'); return; }
+  if (MD(r) === 'shake' && shakeLive && (shakeHit === r.id || t - r.startAt < 3000)) { toast('폰을 흔들어 주세요! 📳'); return; }   // 3초 동안 흔들기가 안 잡히면 눌러서 참여
   if (MD(r) !== 'tap' && MD(r) !== 'shake') return;
   myTaps++; $('#tapN').textContent = myTaps; vib(8);
   const b = $('#tap'); b.classList.add('hit'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('hit'), 70);
@@ -2711,12 +2714,19 @@ $('#stage').addEventListener('click', async e => {
     const r = S.round, sec = (now() - r.startAt) / 1000, pts = Math.max(0, Math.round(100 - Math.abs(sec - r.target) * 50));
     timingDone = { id: r.id, sec, pts }; myTaps = pts; vib(pts >= 90 ? [60, 40, 120] : 30); renderStage(); tick();
   }
-  if (b.id === 'shakeP') { try { const ok = await DeviceMotionEvent.requestPermission(); if (ok === 'granted') { enableShake(); toast('흔들기를 켰어요!'); renderStage(); } else toast('흔들기가 허용되지 않았어요. 버튼을 눌러도 돼요.'); } catch (x) { toast(errMsg(x)); } }
+  if (b.id === 'shakeP') { try { const ok = await DeviceMotionEvent.requestPermission(); if (ok === 'granted') { motionOK = true; enableShake(); toast('흔들기를 켰어요!'); renderStage(); } else toast('흔들기가 허용되지 않았어요. 버튼을 눌러도 돼요.'); } catch (x) { toast(errMsg(x)); } }
   if (b.id === 'sfxB') { Sound.set(!Sound.on); render(); }
   if (b.id === 'bgmB') { Sound.bgm(!Sound.bgmOn); render(); }
   if (b.id === 'view3d') { use3D = !use3D; store.set('gift.3d', use3D ? '1' : '0'); render(); }
 });
-if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission !== 'function') enableShake();
+// 흔들기: 듣기는 항상 켜 두고(안드로이드·최신 크롬은 바로 들어옴), 권한을 묻는 기기(아이폰·일부 크롬)는 첫 터치 때 자동으로 물어봄
+if (window.DeviceMotionEvent) {
+  enableShake();
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    const ask = () => { DeviceMotionEvent.requestPermission().then(ok => { if (ok === 'granted') { motionOK = true; document.removeEventListener('pointerup', ask); renderStage(); } }).catch(() => {}); };
+    document.addEventListener('pointerup', ask);
+  } else motionOK = true;
+}
 $('#rxBar').addEventListener('click', e => {
   const b = e.target.closest('button[data-rx]'); if (!b || !me) return;
   const t = Date.now(); if (t - (b.parentNode.t || 0) < 900) return; b.parentNode.t = t;
