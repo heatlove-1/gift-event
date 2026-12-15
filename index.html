@@ -383,7 +383,7 @@ body.scr .sndbar{top:58px;right:24px;left:auto;bottom:auto;z-index:6}
 #mineQ{margin-top:12px}
 .pp{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:10px;background:var(--card)}
 .ppr{display:grid;grid-template-columns:10px minmax(0,1.3fr) minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
-.ppr:last-child{border-bottom:0}.ppr i{width:10px;height:10px;border-radius:50%}
+.ppr time.on{color:#1f9d55;font-weight:700}.ppr time.off{color:#9aa0ad}.ppr:last-child{border-bottom:0}.ppr i{width:10px;height:10px;border-radius:50%}
 .ppr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ppr span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ppr em{font-style:normal;font-size:11px;background:#fff1c2;color:#7a5200;border-radius:6px;padding:1px 5px;margin-left:4px}
 .ppr .won{color:#7a5200;font-weight:700}.ppr .out{color:var(--red)}.ppr time{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
@@ -583,7 +583,10 @@ function out_(s, pid) {
 }
 
 /* ---------- 참가자 ---------- */
+/** 접속 표시: 폰이 서버를 부를 때마다 마지막 접속 시각을 캐시에 남김 */
+function seen_(pid) { if (pid) try { CacheService.getScriptCache().put('ls_' + pid, String(Date.now()), 21600); } catch (e) {} }
 function getState(pid) {
+  seen_(pid);
   const s = state_();
   if (autoFinish_(s)) return out_(build_(), pid);
   return out_(s, pid);
@@ -620,6 +623,7 @@ function join(name, cohort) {
 
 /** 탭 수는 누적값으로 보냅니다(중복 전송해도 안전). */
 function tap(pid, rid, n) {
+  seen_(pid);
   const s = state_(), r = s.round, me = s._p[pid];
   if (me && s.phase === 'battle' && r && r.id === rid) {
     const t = Date.now();
@@ -665,6 +669,7 @@ function quizList_(st) {
 }
 /** OX 퀴즈 답: 맞히면 100점 + 빨리 낼수록 최대 50점 */
 function answer(pid, rid, choice) {
+  seen_(pid);
   const s = state_(), r = s.round, me = s._p[pid];
   if (me && s.phase === 'battle' && r && r.id === rid && r.mode === 'quiz') {
     const t = Date.now(), c = CacheService.getScriptCache(), k = SC_(rid) + pid;
@@ -684,6 +689,7 @@ function reactsGet_() {
 }
 /** 응원 이모지 날리기(1초에 한 번) */
 function react(pid, emo) {
+  seen_(pid);
   const c = CacheService.getScriptCache();
   if (REACTS.indexOf(emo) < 0 || !pid || c.get('rl_' + pid)) return { ok: true };
   c.put('rl_' + pid, '1', 1);
@@ -1058,10 +1064,16 @@ function adminVoid(pin) {
 /** 참가자 목록(진행자용) */
 function adminPeople(pin) {
   auth_(pin);
-  return rows_(SH.P).filter(r => String(r[0])).map(r => ({
+  const list = rows_(SH.P).filter(r => String(r[0])).map(r => ({
     id: String(r[0]), name: String(r[1]), cohort: String(r[2]),
-    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || '')
+    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || ''), seen: 0
   }));
+  const c = CacheService.getScriptCache();
+  for (let i = 0; i < list.length; i += 100) {
+    const part = list.slice(i, i + 100), got = c.getAll(part.map(x => 'ls_' + x.id));
+    part.forEach(x => { x.seen = Number(got['ls_' + x.id]) || 0; });
+  }
+  return { now: Date.now(), list: list };
 }
 /** 참가자 내보내기: ids(한 명 또는 여러 명)를 참가자 시트에서 지웁니다. 당첨 기록은 남아요. */
 function adminKick(pin, ids) {
@@ -2299,7 +2311,7 @@ function renderAdmin() {
 <h3>입장 · 참가자 관리 <span class="note" id="ppN"></span></h3>
 <div class="btns"><button data-a="join" id="joinB">🔒 입장 마감하기</button><label class="chk" style="margin:0 6px"><input type="checkbox" id="autoT"> 🎲 ${UNIT()} 자동 배정</label><button data-a="shuffle" class="mini">랜덤으로 다시 나누기</button></div>
 <p class="note">자동 배정을 켜면 참가자는 이름만 적고, 인원이 가장 적은 ${UNIT()}에 들어가요. '랜덤으로 다시 나누기'는 지금 들어온 모두를 고르게 섞어요.</p>
-<div class="btns"><input id="ppQ" placeholder="이름으로 찾기" aria-label="이름으로 찾기" style="flex:1 1 160px;width:auto"><select id="ppC" aria-label="${UNIT()}별 보기" style="flex:0 1 150px"></select><button data-a="ppload">새로고침</button></div>
+<div class="btns"><input id="ppQ" placeholder="이름으로 찾기" aria-label="이름으로 찾기" style="flex:1 1 160px;width:auto"><select id="ppC" aria-label="${UNIT()}별 보기" style="flex:0 1 150px"></select><button data-a="ppload">새로고침</button><button data-a="idle" id="idleB" class="mini" hidden></button></div>
 <div id="ppList" class="pp"><p class="note">불러오는 중…</p></div>
 <p class="note">잘못 들어온 이름이나 장난 입장을 내보낼 수 있어요. 내보낸 사람 폰은 입장 화면으로 돌아가고, 당첨 기록은 그대로 남아요. 욕설이 들어간 이름은 입장할 때 막혀요.</p>
 <h3>기록 저장</h3>
@@ -2416,10 +2428,12 @@ async function exportData(kind) {
   w.document.close();
 }
 /* 참가자 관리 */
-let people = [], ppTotal = -1;
+let people = [], ppTotal = -1, ppSkew = 0;
+// 진행 화면이 열려 있으면 20초마다 접속 상태 새로 고침
+setInterval(() => { const b = $('#ppList'); if (pin && b && b.offsetParent && !document.hidden) loadPeople(); }, 20000);
 async function loadPeople() {
   if (!pin) return;
-  try { people = await api('adminPeople', pin); ppTotal = S ? S.total : -1; drawPeople(); }
+  try { const r = await api('adminPeople', pin); people = Array.isArray(r) ? r : r.list; ppSkew = Array.isArray(r) ? 0 : r.now - Date.now(); ppTotal = S ? S.total : -1; drawPeople(); }
   catch (e) { const m = errMsg(e); $('#ppList') && ($('#ppList').innerHTML = `<p class="note">${esc(/알 수 없는 요청/.test(m) ? '구글 Apps Script의 Code.gs를 새로 붙여 넣고 새 버전으로 배포하면 참가자 목록을 볼 수 있어요.' : m)}</p>`); }
 }
 function drawPeople() {
@@ -2428,15 +2442,17 @@ function drawPeople() {
   const teams = [...new Set(people.map(p => p.cohort))];
   const opts = `<option value="">전체 ${UNIT()}</option>` + S.cohorts.map(c => c.name).concat(teams.filter(t => t && !S.cohorts.some(c => c.name === t))).map(t => `<option value="${esc(t)}">${esc(t)} (${people.filter(p => p.cohort === t).length})</option>`).join('');
   if ($('#ppC').dataset.k !== opts) { $('#ppC').innerHTML = opts; $('#ppC').dataset.k = opts; $('#ppC').value = cf; }
-  const list = people.filter(p => (!q || p.name.includes(q)) && (!cf || p.cohort === cf)).sort((a, b) => b.at - a.at);
+  const list = people.filter(p => (!q || p.name.includes(q)) && (!cf || p.cohort === cf)).sort((a, b) => ((b.seen && Date.now() + ppSkew - b.seen < 30000) - (a.seen && Date.now() + ppSkew - a.seen < 30000)) || b.at - a.at);
   const dup = {}; people.forEach(p => { dup[p.name] = (dup[p.name] || 0) + 1; });
-  $('#ppN').textContent = `— 모두 ${people.length}명${q || cf ? ` · 보이는 ${list.length}명` : ''}`;
+  const tnow = Date.now() + ppSkew, isOn = p => p.seen && tnow - p.seen < 30000, onN = people.filter(isOn).length, idle = people.filter(p => !isOn(p) && tnow - p.at > 60000);
+  $('#ppN').textContent = `— 모두 ${people.length}명 · 지금 접속 ${onN}명${q || cf ? ` · 보이는 ${list.length}명` : ''}`;
+  const ib = $('#idleB'); if (ib && !ib.classList.contains('armed')) { ib.hidden = !idle.length; ib.textContent = `접속 끊긴 ${idle.length}명 내보내기`; }
   const hm = t => { if (!t) return ''; const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   box.innerHTML = list.length ? list.slice(0, 300).map(p => { const c = cohortOf(p.cohort); return `<div class="ppr">
     <i style="background:${c ? col(c.i) : '#bbb'}"></i><b>${esc(p.name)}${dup[p.name] > 1 ? ' <em title="같은 이름이 여러 명이에요">같은 이름</em>' : ''}</b>
     <span>${esc(p.cohort || '소속 없음')}${c || !p.cohort ? '' : ' <em title="지금 목록에 없는 팀이에요">목록에 없음</em>'}</span>
     ${p.won && p.won !== '(불참)' ? `<span class="won">🎁 ${esc(p.won)}</span>` : p.won === '(불참)' ? '<span class="out">불참</span>' : '<span></span>'}
-    <time>${hm(p.at)}</time><button class="mini kick" data-kick="${esc(p.id)}">내보내기</button></div>`; }).join('') + (list.length > 300 ? `<p class="note">300명까지 보여요. 이름으로 찾아 주세요.</p>` : '')
+    <time class="${isOn(p) ? 'on' : 'off'}" title="입장 ${hm(p.at)}">${isOn(p) ? '● 접속 중' : p.seen ? '○ ' + hm(p.seen) + '까지' : '○ 입장 ' + hm(p.at)}</time><button class="mini kick" data-kick="${esc(p.id)}">내보내기</button></div>`; }).join('') + (list.length > 300 ? `<p class="note">300명까지 보여요. 이름으로 찾아 주세요.</p>` : '')
     : `<p class="note">${people.length ? '찾는 사람이 없어요.' : '아직 들어온 사람이 없어요.'}</p>`;
 }
 async function kick(id, btn) {
@@ -2470,6 +2486,14 @@ async function act(a, btn) {
   if (a === 'cadd') { const v = $('#cAdd').value.trim(); if (v && !draftC.includes(v)) { draftC.push(v); drawChips(); } $('#cAdd').value = ''; toast('추가했어요. 설정 저장을 눌러야 반영돼요.'); return; }
   if (a === 'pzadd') { const nx = draftP.length ? Math.max(...draftP.map(z => z.place)) + 1 : 1; draftP.push({ place: nx, gift: '', count: 1 }); drawPz(); const ins = $('#pzList').querySelectorAll('input[data-f=gift]'); ins[ins.length - 1].focus(); return; }
   if (a === 'ppload') { loadPeople(); return; }
+  if (a === 'idle') {
+    const tnow = Date.now() + ppSkew, ids = people.filter(p => !(p.seen && tnow - p.seen < 30000) && tnow - p.at > 60000).map(p => p.id);
+    if (!ids.length) return;
+    if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = `정말 ${ids.length}명 내보내기`; setTimeout(() => { btn.classList.remove('armed'); drawPeople(); }, 3500); return; }
+    btn.classList.remove('armed');
+    try { apply(await api('adminKick', pin, ids)); people = people.filter(p => !ids.includes(p.id)); ppTotal = S.total; drawPeople(); toast(`접속이 끊긴 ${ids.length}명을 내보냈어요.`); } catch (x) { toast(errMsg(x)); }
+    return;
+  }
   if (a === 'csvw' || a === 'csvp' || a === 'print') return exportData(a);
   if (a === 'castauto') { draftCast = {}; drawCast(); toast('출연진 저장을 눌러야 반영돼요.'); return; }
   if (a === 'cbulk') { $('#cBulk').hidden = !$('#cBulk').hidden; return; }

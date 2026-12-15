@@ -177,7 +177,10 @@ function out_(s, pid) {
 }
 
 /* ---------- 참가자 ---------- */
+/** 접속 표시: 폰이 서버를 부를 때마다 마지막 접속 시각을 캐시에 남김 */
+function seen_(pid) { if (pid) try { CacheService.getScriptCache().put('ls_' + pid, String(Date.now()), 21600); } catch (e) {} }
 function getState(pid) {
+  seen_(pid);
   const s = state_();
   if (autoFinish_(s)) return out_(build_(), pid);
   return out_(s, pid);
@@ -214,6 +217,7 @@ function join(name, cohort) {
 
 /** 탭 수는 누적값으로 보냅니다(중복 전송해도 안전). */
 function tap(pid, rid, n) {
+  seen_(pid);
   const s = state_(), r = s.round, me = s._p[pid];
   if (me && s.phase === 'battle' && r && r.id === rid) {
     const t = Date.now();
@@ -259,6 +263,7 @@ function quizList_(st) {
 }
 /** OX 퀴즈 답: 맞히면 100점 + 빨리 낼수록 최대 50점 */
 function answer(pid, rid, choice) {
+  seen_(pid);
   const s = state_(), r = s.round, me = s._p[pid];
   if (me && s.phase === 'battle' && r && r.id === rid && r.mode === 'quiz') {
     const t = Date.now(), c = CacheService.getScriptCache(), k = SC_(rid) + pid;
@@ -278,6 +283,7 @@ function reactsGet_() {
 }
 /** 응원 이모지 날리기(1초에 한 번) */
 function react(pid, emo) {
+  seen_(pid);
   const c = CacheService.getScriptCache();
   if (REACTS.indexOf(emo) < 0 || !pid || c.get('rl_' + pid)) return { ok: true };
   c.put('rl_' + pid, '1', 1);
@@ -652,10 +658,16 @@ function adminVoid(pin) {
 /** 참가자 목록(진행자용) */
 function adminPeople(pin) {
   auth_(pin);
-  return rows_(SH.P).filter(r => String(r[0])).map(r => ({
+  const list = rows_(SH.P).filter(r => String(r[0])).map(r => ({
     id: String(r[0]), name: String(r[1]), cohort: String(r[2]),
-    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || '')
+    at: r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0), won: String(r[6] || ''), seen: 0
   }));
+  const c = CacheService.getScriptCache();
+  for (let i = 0; i < list.length; i += 100) {
+    const part = list.slice(i, i + 100), got = c.getAll(part.map(x => 'ls_' + x.id));
+    part.forEach(x => { x.seen = Number(got['ls_' + x.id]) || 0; });
+  }
+  return { now: Date.now(), list: list };
 }
 /** 참가자 내보내기: ids(한 명 또는 여러 명)를 참가자 시트에서 지웁니다. 당첨 기록은 남아요. */
 function adminKick(pin, ids) {
