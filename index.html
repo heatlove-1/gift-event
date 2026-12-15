@@ -74,9 +74,12 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0}label input,lab
     <label>이름<input id="nm" maxlength="20" autocomplete="off" placeholder="예: 김민지"></label>
     <p class="lbl" id="cLbl">우리 팀</p>
     <div id="chips" class="chips"></div>
+    <p id="autoNote" class="note2" hidden>🎲 이번에는 <b>진행자가 자동으로 나눠요.</b> 이름만 적고 입장하세요!</p>
+    <p id="closedNote" class="note2 warnbox" hidden>🔒 지금은 새 입장이 마감됐어요. 이미 들어왔던 분은 같은 이름으로 다시 들어올 수 있어요.</p>
     <button id="go" class="big">입장</button>
   </section>
   <section id="mebox" class="card mecard" hidden></section>
+  <div id="rxBar" class="rxbar" hidden><span>응원 날리기</span><button data-rx="👏">👏</button><button data-rx="🔥">🔥</button><button data-rx="🎉">🎉</button><button data-rx="😂">😂</button><button data-rx="💖">💖</button><button data-rx="👍">👍</button></div>
 
 <style>
 .stage{background:var(--soft);border-radius:24px;padding:24px 18px;text-align:center;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;overflow:hidden}
@@ -110,7 +113,9 @@ body.scr #stTop:empty{display:none}
 </style>
   <section id="stage" class="stage" aria-live="polite">
     <div id="stTop"><p class="sub">불러오는 중…</p></div>
+    <div class="sndbar"><button id="sfxB" class="snd">🔕 효과음</button><button id="bgmB" class="snd" hidden>🎵 캐럴</button><button id="view3d" class="snd" hidden>🛷 3D</button></div>
     <div id="arena" class="arena" hidden></div>
+    <div id="lanes" class="lanes" hidden></div>
     <button id="tap" class="tap" hidden aria-label="우리 팀 응원 탭"><b id="tapN">0</b><small>눌러서 응원!</small></button>
     <div id="stBot"></div>
   </section>
@@ -157,6 +162,23 @@ body.scr #stTop:empty{display:none}
 </style>
   <section id="admin" class="card admin" hidden></section>
 </main>
+<footer class="foot wrap"><button id="mkMine" class="linkbtn">🛠 우리 행사용으로 만들기</button><span>제작 SmartVibe</span></footer>
+<div id="rxFloat" class="rxfloat" aria-hidden="true"></div>
+<div id="mine" class="modal" hidden><div class="mbox card">
+  <h2>우리 행사용으로 만들기</h2>
+  <p class="note">내 구글 시트로 따로 운영하는 방법이에요. 참가자·결과가 내 시트에만 저장돼요. 처음 한 번만 10분이면 돼요.</p>
+  <ol class="steps">
+    <li><a href="https://sheets.new" target="_blank" rel="noopener">새 구글 시트</a>를 만들고 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>
+    <li><a href="https://github.com/heatlove-1/gift-event/blob/main/Code.gs" target="_blank" rel="noopener">Code.gs</a>를 복사(📋)해서 붙여 넣고 저장해요.</li>
+    <li>위쪽 함수 목록에서 <b>setup</b>을 고르고 <b>실행</b>을 눌러요(처음엔 권한 허용).</li>
+    <li><b>배포 → 새 배포 → 웹 앱</b> · 실행 사용자 <b>나</b> · 액세스 <b>모든 사용자</b> → 배포 후 나오는 주소(…/exec)를 복사해요.</li>
+    <li>아래 칸에 붙여 넣으면 우리 행사 전용 주소와 QR이 만들어져요.</li>
+  </ol>
+  <label>웹 앱 주소(…/exec)<input id="mineU" placeholder="https://script.google.com/macros/s/…/exec"></label>
+  <div id="mineOut" hidden><p class="lbl">우리 행사 주소</p><p class="url2" id="mineL"></p><div class="btns"><button id="mineC" class="pri">주소 복사</button><a id="mineO" class="btnlike" target="_blank" rel="noopener">열어 보기</a></div><div class="qr" id="mineQ"></div>
+    <p class="note">진행 PIN은 처음에 1234예요. 진행 화면 → 설정에서 꼭 바꿔 주세요.</p></div>
+  <div class="btns" style="margin-top:14px"><button id="mineX">닫기</button></div>
+</div></div>
 
 <style>
 .fx{position:fixed;inset:0;z-index:50;background:rgba(18,4,8,.92);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
@@ -321,6 +343,44 @@ body.scr #stTop{background:rgba(14,23,54,.72);backdrop-filter:blur(10px);border:
 .voice.on{background:linear-gradient(180deg,#ef3d52,#c01b31);border-color:transparent}
 body.scr .caster p{font-size:clamp(18px,2vw,26px)}
 @media(max-width:600px){.camtag{display:none}.caster{left:8px;bottom:8px;max-width:94%;padding:8px 10px 8px 8px}.caster .mic{width:30px;height:30px;font-size:16px}.voice{top:8px;right:8px;font-size:12px;min-height:30px}}
+.note2{font-size:14px;margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:var(--soft)}.warnbox{background:#fff1f2;color:#9e0f26}
+.rxbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.rxbar span{font-size:13px;font-weight:700;color:var(--mut);margin-right:4px}.rxbar button{min-height:40px;width:44px;padding:0;font-size:22px;background:var(--soft);border-radius:999px}
+.rxbar button:active{transform:scale(1.25)}
+.rxfloat{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+.rxi{position:absolute;bottom:-60px;font-size:clamp(30px,5vw,56px);display:flex;flex-direction:column;align-items:center;animation:rxup var(--d,3.5s) ease-out forwards;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.rxi small{font-size:12px;color:#fff;border-radius:999px;padding:1px 8px;font-weight:700;margin-top:-4px}
+@keyframes rxup{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1;transform:translateY(-8vh) scale(1.1)}100%{transform:translateY(-95vh) translateX(var(--x,20px)) scale(1);opacity:0}}
+.sndbar{position:absolute;top:12px;left:12px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+.snd{min-height:32px;padding:0 12px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px)}
+.snd.on{background:linear-gradient(180deg,#ffe08a,var(--gold));color:#3a2400;border-color:transparent}
+body.scr .sndbar{top:58px;right:24px;left:auto;bottom:auto;z-index:6}
+.stage{padding-top:52px}body.scr .stage{padding-top:0}
+.lanes{width:100%;display:grid;gap:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:12px}
+.ln{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.6em;gap:8px;align-items:center}
+.ln.me .lnm::after{content:" ★";color:var(--gold)}
+.lnm{font-weight:800;font-size:14px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ltr{position:relative;height:34px;border-radius:999px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 14px,rgba(255,255,255,.03) 14px 28px);border-right:4px dashed rgba(255,255,255,.5)}
+.ltr i{position:absolute;top:50%;transform:translateY(-50%) scaleX(-1);font-style:normal;font-size:26px;transition:left .8s ease-out;white-space:nowrap}
+.ln b{font-size:13px;color:var(--gold);text-align:right}.lnote{margin:4px;color:#c9d2f3;font-size:14px}
+.quizq{font:800 clamp(22px,4.5vw,44px)/1.3 "Pretendard Variable",sans-serif;color:#fff;max-width:900px;padding:8px 10px;word-break:keep-all}
+.ox{display:flex;gap:16px;justify-content:center;width:100%}
+.ox button{flex:1 1 0;max-width:180px;aspect-ratio:1;font-size:clamp(56px,16vw,96px);border-radius:28px;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.ox button[data-ox=O]{background:linear-gradient(180deg,#e7f5ff,#a5d8ff)}.ox button[data-ox=X]{background:linear-gradient(180deg,#fff0f0,#ffc9c9)}
+.quizans{margin-top:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:12px 16px;max-width:620px}
+.quizans p{margin:0 0 6px;color:#c9d2f3}.quizans b{display:block;font-size:24px;color:var(--gold)}.quizans span{font-size:14px;color:#c9d2f3}
+.stopb{width:min(240px,64vw);aspect-ratio:1;border-radius:50%;font:400 clamp(40px,11vw,64px)/1 "Black Han Sans",sans-serif;color:#fff;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 32%),#1f8a5b;box-shadow:0 10px 0 rgba(0,0,0,.3),0 0 0 8px rgba(255,255,255,.12)}
+.guide{background:linear-gradient(90deg,#fff7e0,#fff);border:1px solid #f1d38a;border-radius:14px;padding:12px 14px;font-size:15px;margin-bottom:6px;color:#3a2a00}
+.pinwarn{background:#fff1f2;color:#9e0f26;border-radius:12px;padding:10px 12px;font-size:14px}
+.castbox{display:grid;gap:8px}.castr{display:grid;grid-template-columns:6em 1fr 1fr;gap:8px;align-items:center}.castr select{min-height:40px;font-size:14px}
+.armed2{background:var(--red)!important;color:#fff!important}
+.vbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.foot{display:flex;gap:12px;justify-content:center;align-items:center;padding:6px 16px 30px;color:var(--mut);font-size:13px}
+.linkbtn{background:transparent;color:var(--mut);text-decoration:underline;min-height:36px;font-weight:600;font-size:13px}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(10,14,32,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.mbox{max-width:620px;width:100%;max-height:92vh;overflow:auto}.steps{padding-left:20px;line-height:1.7}.steps a{color:var(--red);font-weight:700}
+.url2{word-break:break-all;font-size:13px;background:var(--soft);padding:8px 10px;border-radius:10px}.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;background:var(--soft);font-weight:700;color:inherit;text-decoration:none}
+#mineQ{margin-top:12px}
 .pp{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:10px;background:var(--card)}
 .ppr{display:grid;grid-template-columns:10px minmax(0,1.3fr) minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
 .ppr:last-child{border-bottom:0}.ppr i{width:10px;height:10px;border-radius:50%}
@@ -350,9 +410,35 @@ function DemoServer(SpreadsheetApp, CacheService, LockService, Utilities, Script
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0' };
+const BAD_NAMES = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새', '새끼', '좆', '존나', '지랄', '꺼져', '닥쳐', '미친', 'fuck', 'shit', 'bitch', '섹스', 'sex'];
+const REACTS = ['👏', '🔥', '🎉', '😂', '💖', '👍'];
+const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 많을 때 서버 부담을 줄임)
 
-function doGet() {
+/* ---------- 바깥(GitHub Pages) 화면이 부르는 창구 ----------
+ * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
+ * 그래서 휴대폰에 구글 계정이 여러 개 로그인돼 있어도 "파일을 열 수 없습니다"가 뜨지 않아요.
+ * 배포: 실행 사용자 = 나, 액세스 권한 = 모든 사용자 (코드를 바꾸면 '새 버전'으로 다시 배포) */
+const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+function api_(fn, args) {
+  let out;
+  try {
+    if (!Object.prototype.hasOwnProperty.call(API, fn)) throw new Error('알 수 없는 요청이에요.');
+    out = { ok: true, data: API[fn].apply(null, Array.isArray(args) ? args : []) };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) {}
+  return api_(b.fn, b.args || []);
+}
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.fn) return api_(e.parameter.fn, jp_(e.parameter.args, []));
+  // 예전처럼 이 주소로 바로 열어도 화면이 나와요
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('선물 썰매 레이스')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -372,7 +458,7 @@ function setup() {
   mk(SH.P, ['id', '이름', '기수', '입장시각', '라운드', '탭수', '당첨']).getRange('B:C').setNumberFormat('@');
   const g = mk(SH.G, ['선물명', '수량']);
   mk(SH.W, ['시각', '선물', '이름', '기수', 'id']);
-  const cur = settings_();
+  const cur = {}; rows_(SH.SET).forEach(r => { cur[String(r[0])] = 1; });
   Object.keys(DEF).forEach(k => { if (!(k in cur)) set.appendRow([k, DEF[k]]); });
   if (g.getLastRow() < 2) g.getRange(2, 1, 3, 2).setValues([['커피 쿠폰', 5], ['치킨 기프티콘', 2], ['특별 선물', 1]]);
   clear_();
@@ -391,6 +477,8 @@ function rows_(n) {
 function settings_() {
   const o = {};
   rows_(SH.SET).forEach(r => { if (r[0] !== '') o[String(r[0])] = String(r[1]); });
+  // 예전 버전으로 만든 시트에 새 설정 칸이 없어도 기본값으로 동작
+  Object.keys(DEF).forEach(k => { if (!(k in o)) o[k] = DEF[k]; });
   return o;
 }
 function put_(obj) {
@@ -420,10 +508,12 @@ function build_() {
   const m = {};
   cohorts.forEach((c, i) => { m[c] = { name: c, i: i, present: 0, taps: 0, wins: tro[c] || 0 }; });
   const P = rows_(SH.P), p = {}, ppl = [];
+  const cs = scoreGet_(round, P.map(r => String(r[0])).filter(Boolean));
   P.forEach((r, k) => {
     const id = String(r[0]);
     if (!id) return;
-    const key = 'p' + (k + 2), taps = round && String(r[4]) === round.id ? Number(r[5]) || 0 : 0;
+    const key = 'k' + id, sheetT = round && String(r[4]) === round.id ? Number(r[5]) || 0 : 0;
+    const taps = round ? Math.max(sheetT, cs[id] || 0) : 0;
     p[id] = [String(r[1]), String(r[2]), String(r[6] || ''), k + 2, key];
     ppl.push({ key: key, name: String(r[1]), cohort: String(r[2]), taps: taps });
     const c = m[String(r[2])];
@@ -439,6 +529,12 @@ function build_() {
   return {
     title: st.title || DEF.title,
     unit: st.unit || DEF.unit,
+    joinOpen: st.joinOpen !== '0',
+    autoTeam: st.autoTeam === '1',
+    casting: jp_(st.casting, {}),
+    quizN: quizList_(st).length,
+    quizNo: Number(st.quizNo) || 0,
+    rx: reactsGet_(),
     phase: st.phase || 'lobby',
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
@@ -467,7 +563,7 @@ function state_() {
   const c = CacheService.getScriptCache(), h = c.get('st');
   if (h) return JSON.parse(h);
   const s = build_();
-  try { c.put('st', JSON.stringify(s), 2); } catch (e) {}
+  try { c.put('st', JSON.stringify(s), CACHE_S); } catch (e) {}
   return s;
 }
 function out_(s, pid) {
@@ -477,6 +573,12 @@ function out_(s, pid) {
   o.now = Date.now();
   const rk = me ? s._rank[me[4]] : null;
   o.me = me ? { name: me[0], cohort: me[1], won: me[2], key: me[4], rank: rk ? rk[0] : 0, taps: rk ? rk[1] : 0 } : null;
+  // OX 퀴즈 중에는 점수를 감춤(점수가 오르는 걸 보고 정답을 알 수 있어서)
+  if (o.phase === 'battle' && o.round && o.round.mode === 'quiz') {
+    o.cohorts = o.cohorts.map(c => Object.assign({}, c, { taps: 0, avg: 0 }));
+    o.indiv = [];
+    if (o.me) { o.me.rank = 0; o.me.taps = 0; }
+  }
   return o;
 }
 
@@ -488,13 +590,22 @@ function getState(pid) {
 }
 
 function join(name, cohort) {
-  name = clean_(name, 20); cohort = String(cohort || '');
+  name = clean_(name, 12); cohort = String(cohort || '');
   if (!name) throw new Error('이름을 입력해 주세요.');
+  const low = name.toLowerCase().replace(/\s/g, '');
+  if (BAD_NAMES.some(w => low.indexOf(w) >= 0)) throw new Error('그 이름은 쓸 수 없어요. 다른 이름으로 들어와 주세요.');
   return locked_(() => {
     const s = build_();
-    const solo = s.format.type === 'solo';
-    if (!(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('팀을 골라 주세요.');
-    let id = Object.keys(s._p).find(k => s._p[k][0] === name && s._p[k][1] === cohort);
+    const solo = s.format.type === 'solo', auto = s.autoTeam && !solo;
+    let id = auto ? Object.keys(s._p).find(k => s._p[k][0] === name) : Object.keys(s._p).find(k => s._p[k][0] === name && s._p[k][1] === cohort);
+    if (!id && !s.joinOpen) throw new Error('지금은 입장이 마감됐어요. 진행자에게 말해 주세요.');
+    if (!id && auto) {   // 자동 배정: 사람이 가장 적은 팀으로
+      const min = Math.min.apply(null, s.cohorts.map(c => c.present));
+      const pick = shuffle_(s.cohorts.filter(c => c.present === min))[0];
+      if (!pick) throw new Error('진행자가 아직 팀을 만들지 않았어요.');
+      cohort = pick.name;
+    }
+    if (!id && !(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('팀을 골라 주세요.');
     if (!id) {
       id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
       sh_(SH.P).appendRow([id, name, cohort, new Date(), '', 0, '']);
@@ -513,13 +624,73 @@ function tap(pid, rid, n) {
   if (me && s.phase === 'battle' && r && r.id === rid) {
     const t = Date.now();
     if (t <= r.endAt + 4000) {
-      const lim = Math.max(0, Math.floor((Math.min(t, r.endAt) - r.startAt) / 1000 * 15)) + 10;
-      n = Math.max(0, Math.min(Math.floor(Number(n) || 0), lim));
-      sh_(SH.P).getRange(me[3], 5, 1, 2).setValues([[rid, n]]);
+      const mode = r.mode || 'tap', c = CacheService.getScriptCache(), k = SC_(rid) + pid;
+      if (mode === 'timing') {   // 한 번만 받음(0~100점)
+        if (c.get(k) == null) c.put(k, String(Math.max(0, Math.min(100, Math.floor(Number(n) || 0)))), 21600);
+      } else if (mode !== 'quiz') {
+        const lim = Math.max(0, Math.floor((Math.min(t, r.endAt) - r.startAt) / 1000 * 15)) + 10;
+        n = Math.max(0, Math.min(Math.floor(Number(n) || 0), lim));
+        c.put(k, String(n), 21600);   // 시트 대신 캐시에 모았다가 판이 끝날 때 한 번에 저장
+      }
     }
   }
   if (autoFinish_(s)) return out_(build_(), pid);
   return out_(s, pid);
+}
+
+/* ---------- 점수 캐시 · 퀴즈 · 응원 이모지 ---------- */
+function SC_(rid) { return 'sc_' + rid + '_'; }
+function scoreGet_(round, ids) {
+  if (!round || !ids.length) return {};
+  const c = CacheService.getScriptCache(), pre = SC_(round.id), out = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const got = c.getAll(ids.slice(i, i + 100).map(id => pre + id)) || {};
+    Object.keys(got).forEach(k => { out[k.slice(pre.length)] = Number(got[k]) || 0; });
+  }
+  return out;
+}
+/** 판이 끝나면 캐시에 모은 점수를 시트(라운드·탭수 칸)에 한 번에 저장 */
+function flushScores_(round) {
+  const P = sh_(SH.P), R = rows_(SH.P);
+  if (!R.length || !round) return;
+  const cs = scoreGet_(round, R.map(r => String(r[0])));
+  const vals = R.map(r => { const id = String(r[0]), v = cs[id]; return v != null ? [round.id, v] : [r[4], r[5]]; });
+  P.getRange(2, 5, vals.length, 2).setValues(vals);
+}
+function quizList_(st) {
+  return String(st.quiz || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)[\s/|,]+(O|X|o|x|○|×|맞음|틀림)\s*$/);
+    return m ? { q: m[1].trim(), a: /^(O|o|○|맞음)$/.test(m[2]) ? 'O' : 'X' } : null;
+  }).filter(Boolean);
+}
+/** OX 퀴즈 답: 맞히면 100점 + 빨리 낼수록 최대 50점 */
+function answer(pid, rid, choice) {
+  const s = state_(), r = s.round, me = s._p[pid];
+  if (me && s.phase === 'battle' && r && r.id === rid && r.mode === 'quiz') {
+    const t = Date.now(), c = CacheService.getScriptCache(), k = SC_(rid) + pid;
+    if (t >= r.startAt - 500 && t <= r.endAt + 1500 && c.get('ch_' + rid + '_' + pid) == null) {
+      choice = choice === 'O' ? 'O' : 'X';
+      const ans = String(c.get('qa_' + rid) || settings_().quizAns || '');
+      const sc = choice === ans ? 100 + Math.max(0, Math.round(50 * (1 - (Math.min(t, r.endAt) - r.startAt) / (r.secs * 1000)))) : 0;
+      c.put('ch_' + rid + '_' + pid, choice, 21600);
+      c.put(k, String(sc), 21600);
+    }
+  }
+  return out_(s, pid);
+}
+function reactsGet_() {
+  const now = Date.now();
+  return (jp_(CacheService.getScriptCache().get('rx'), []) || []).filter(x => now - x[0] < 8000);
+}
+/** 응원 이모지 날리기(1초에 한 번) */
+function react(pid, emo) {
+  const c = CacheService.getScriptCache();
+  if (REACTS.indexOf(emo) < 0 || !pid || c.get('rl_' + pid)) return { ok: true };
+  c.put('rl_' + pid, '1', 1);
+  const s = state_(), me = s._p[pid], ci = me ? s.cohorts.findIndex(x => x.name === me[1]) : -1;
+  const list = reactsGet_(); list.push([Date.now(), emo, ci, me ? me[0] : '']);
+  c.put('rx', JSON.stringify(list.slice(-50)), 30);
+  return { ok: true };
 }
 
 /* ---------- 진행자 ---------- */
@@ -528,7 +699,59 @@ function auth_(pin) {
 }
 function done_() { SpreadsheetApp.flush(); clear_(); return out_(build_(), ''); }
 
-function adminCheck(pin) { auth_(pin); return out_(build_(), ''); }
+function adminCheck(pin) { auth_(pin); const o = out_(build_(), ''); const st = settings_(); o.quizText = st.quiz || ''; o.pinDefault = String(st.pin || DEF.pin) === '1234'; return o; }
+/** 진행 PIN 바꾸기 */
+function adminPin(pin, next) {
+  auth_(pin);
+  next = String(next || '').trim();
+  if (!/^[0-9A-Za-z]{4,12}$/.test(next)) throw new Error('PIN은 숫자·영문 4~12자로 정해 주세요.');
+  put_({ pin: next }); return done_();
+}
+/** 입장 열기/마감 */
+function adminJoin(pin, open) { auth_(pin); put_({ joinOpen: open ? '1' : '0' }); return done_(); }
+/** 팀 자동 배정 켜기/끄기 */
+function adminAuto(pin, on) { auth_(pin); put_({ autoTeam: on ? '1' : '0' }); return done_(); }
+/** 모든 참가자를 팀에 고르게 무작위로 다시 나누기 */
+function adminShuffle(pin) {
+  auth_(pin);
+  return locked_(() => {
+    const s = build_(), names = s.cohorts.map(c => c.name);
+    if (!names.length) throw new Error('팀을 먼저 만들어 주세요.');
+    const R = rows_(SH.P); if (!R.length) throw new Error('아직 들어온 사람이 없어요.');
+    const order = shuffle_(R.map((r, i) => i)), col = R.map(r => [String(r[2])]);
+    const start = Math.floor(Math.random() * names.length);
+    order.forEach((i, k) => { col[i] = [names[(start + k) % names.length]]; });
+    sh_(SH.P).getRange(2, 3, col.length, 1).setValues(col);
+    return done_();
+  });
+}
+/** 결과 내보내기: 참가자(점수·당첨)와 당첨 기록 전체 */
+function adminExport(pin) {
+  auth_(pin);
+  const s = build_();
+  const tot = (s.match && s.match.totals) || {};
+  return {
+    title: s.title, unit: s.unit,
+    people: rows_(SH.P).filter(r => String(r[0])).map(r => ({ name: String(r[1]), cohort: String(r[2]), at: r[3] instanceof Date ? r[3].getTime() : 0, won: String(r[6] || ''), pts: tot['k' + r[0]] || 0 })),
+    winners: rows_(SH.W).map(w => ({ at: w[0] instanceof Date ? w[0].getTime() : 0, gift: String(w[1]), name: String(w[2]), cohort: String(w[3]) })),
+    teams: s.cohorts.map(c => ({ name: c.name, present: c.present, total: tot[c.name] || 0, wins: c.wins })),
+    match: s.match
+  };
+}
+/** 팀별 출연진(동물·탑승자) 고르기: { 팀이름: [동물번호, 사람번호] } */
+function adminCast(pin, map) {
+  auth_(pin);
+  const o = {};
+  Object.keys(map || {}).slice(0, 30).forEach(k => { const v = map[k]; if (Array.isArray(v)) o[clean_(k, 12)] = [Math.max(-1, Math.min(99, Math.floor(v[0]))), Math.max(-1, Math.min(99, Math.floor(v[1])))]; });
+  put_({ casting: o }); return done_();
+}
+/** OX 퀴즈 문제 저장: 한 줄에 '문제 / O' */
+function adminQuiz(pin, text) {
+  auth_(pin);
+  text = String(text || '').slice(0, 20000);
+  put_({ quiz: text, quizNo: '0' });
+  const o = done_(); o.quizText = text; return o;
+}
 
 function adminSave(pin, cfg) {
   auth_(pin);
@@ -568,16 +791,26 @@ function adminNewMatch(pin) {
   return done_();
 }
 
-function adminBattle(pin, secs) {
+function adminBattle(pin, secs, mode) {
   auth_(pin);
   return locked_(() => {
+    mode = ['tap', 'shake', 'timing', 'quiz'].indexOf(mode) >= 0 ? mode : 'tap';
     secs = Math.max(5, Math.min(120, Math.floor(Number(secs)) || 20));
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.done) m = newMatch_(fmt_(st));
-    const t = Date.now();
-    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team' };
-    put_({ phase: 'battle', round: round, result: '', draw: '', match: m });
+    const t = Date.now(), extra = {};
+    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
+    if (mode === 'timing') { round.target = Math.max(3, Math.min(secs - 1, Math.round(secs * .6))); round.endAt = round.startAt + (round.target + 4) * 1000; round.secs = round.target + 4; }
+    if (mode === 'quiz') {
+      const L = quizList_(st), no = Number(st.quizNo) || 0;
+      if (!L.length) throw new Error('OX 퀴즈 문제를 먼저 적어 주세요.');
+      const q = L[no % L.length];
+      round.q = q.q; round.qNo = no % L.length + 1; round.qOf = L.length;
+      extra.quizAns = q.a; extra.quizNo = String(no + 1);
+      CacheService.getScriptCache().put('qa_' + round.id, q.a, 21600);
+    }
+    put_(Object.assign({ phase: 'battle', round: round, result: '', draw: '', match: m }, extra));
     return done_();
   });
 }
@@ -606,10 +839,12 @@ function finish_() {
   {
     const s = build_();
     if (s.phase !== 'battle' || !s.round) throw new Error('진행 중인 응원 배틀이 없어요.');
+    try { flushScores_(s.round); } catch (e) {}
+    const quiz = s.round.mode === 'quiz' ? quizStat_(s) : null;
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.id !== s.round.matchId) m = newMatch_(fmt_(st));
-    if ((m.type || 'team') === 'solo') { finishSolo_(s, m); afterFinish_(); return; }
+    if ((m.type || 'team') === 'solo') { finishSolo_(s, m, quiz); afterFinish_(); return; }
     const ranking = s.cohorts.filter(c => c.present)
       .map(c => ({ name: c.name, avg: c.avg, taps: c.taps, present: c.present }))
       .sort((a, b) => b.avg - a.avg || b.taps - a.taps);
@@ -632,7 +867,7 @@ function finish_() {
     const final = m.results.length >= m.rounds;
     if (final) { m.done = true; m.winner = standings.length && standings[0].total > 0 ? standings[0].name : ''; }
     put_({ phase: 'result', match: m, trophies: tro,
-      result: { roundId: s.round.id, at: Date.now(), no: m.results.length, of: m.rounds, winner: winner, ranking: ranking, standings: standings, final: final, champion: final ? m.winner : '',
+      result: { roundId: s.round.id, mode: s.round.mode || 'tap', quiz: quiz, at: Date.now(), no: m.results.length, of: m.rounds, winner: winner, ranking: ranking, standings: standings, final: final, champion: final ? m.winner : '',
         members: members_(s, final && m.rounds > 1 ? m.winner : winner) } });
     afterFinish_();
   }
@@ -652,7 +887,13 @@ function afterFinish_() {
 }
 
 /** 개인전 결과: 개인별 탭 수 순위로 점수를 줍니다. */
-function finishSolo_(s, m) {
+function quizStat_(s) {
+  const st = settings_(), c = CacheService.getScriptCache(), ids = Object.keys(s._p), pre = 'ch_' + s.round.id + '_';
+  let o = 0, x = 0;
+  for (let i = 0; i < ids.length; i += 100) { const g = c.getAll(ids.slice(i, i + 100).map(id => pre + id)) || {}; Object.keys(g).forEach(k => { if (g[k] === 'O') o++; else x++; }); }
+  return { q: s.round.q, ans: st.quizAns || '', o: o, x: x, right: st.quizAns === 'O' ? o : x };
+}
+function finishSolo_(s, m, quiz) {
   m.names = m.names || {};
   const list = s._ppl.filter(x => x.taps > 0).map(x => ({ key: x.key, name: x.name, cohort: x.cohort, taps: x.taps }));
   list.forEach((x, i) => {
@@ -674,7 +915,7 @@ function finishSolo_(s, m) {
   else if (final) m.done = true;
   const nm = x => x ? x.name + (x.cohort ? ' (' + x.cohort + ')' : '') : '';
   put_({ phase: 'result', match: m,
-    result: { solo: true, roundId: s.round.id, at: Date.now(), no: m.results.length, of: m.rounds, winner: nm(top), winnerKey: top ? top.key : '',
+    result: { solo: true, roundId: s.round.id, mode: s.round.mode || 'tap', quiz: quiz || null, at: Date.now(), no: m.results.length, of: m.rounds, winner: nm(top), winnerKey: top ? top.key : '',
       ranking: list.slice(0, 10), total: list.length, standings: standings.slice(0, 10), final: final,
       champion: final && standings.length ? nm(standings[0]) : '', championKey: final && standings.length ? standings[0].key : '' } });
 }
@@ -840,7 +1081,7 @@ function adminReset(pin, what) {
   return locked_(() => {
     if (what === 'all') {
       [SH.P, SH.W].forEach(n => { const s = sh_(n); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
-      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '' });
+      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0' });
     } else {
       put_({ trophies: {}, result: '', match: '', phase: 'lobby', round: '' });
     }
@@ -848,7 +1089,7 @@ function adminReset(pin, what) {
   });
 }
 
-  return { setup, getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+  return { setup, getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 }
 function FakeGAS() {
   const books = {};
@@ -871,10 +1112,17 @@ function FakeGAS() {
     deleteRow(r) { this.d.splice(r - 1, 1); }
   }
   const ss = { getSheetByName: n => books[n] || null, insertSheet: n => (books[n] = new Sh()) };
+  const mem = {};
+  const FakeCache = {
+    get(k) { const v = mem[k]; if (!v || v[1] < Date.now()) return null; return v[0]; },
+    put(k, v, s) { if (k === 'st') return; mem[k] = [String(v), Date.now() + (s || 600) * 1000]; },
+    getAll(ks) { const o = {}; ks.forEach(k => { const v = FakeCache.get(k); if (v != null) o[k] = v; }); return o; },
+    remove(k) { delete mem[k]; }
+  };
   return {
     books,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
-    CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
+    CacheService: { getScriptCache: () => FakeCache },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     Utilities: { getUuid: () => Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2) },
     ScriptApp: { getService: () => ({ getUrl: () => '' }) },
@@ -896,6 +1144,52 @@ const API_URL = GAS || QS.has('demo') ? '' : (QS.get('api') || window.GIFT_API |
 let S = null, off = 0, me = null, mode = store.get('gift.mode') || 'play', pin = '', pickC = '';
 let lastAward = '', lastRes = '';
 const AWARD_GAP = 2400;
+/* 게임 종류 */
+const MODES = { tap: { n: '탭 배틀', u: '탭', how: '시작하면 버튼을 마구 누르세요' }, shake: { n: '흔들기 배틀', u: '번', how: '시작하면 폰을 힘껏 흔드세요' }, timing: { n: '타이밍 게임', u: '점', how: '' }, quiz: { n: 'OX 퀴즈', u: '점', how: '문제를 보고 ⭕ 또는 ❌를 고르세요' } };
+const MD = r => (r && r.mode) || 'tap';
+const PU = r => MODES[MD(r || (S && S.round))].u;
+const modeMax = (r, k) => MD(r) === 'quiz' ? 150 : MD(r) === 'timing' ? 100 : MD(r) === 'shake' ? r.secs * 3 : r.secs * k;
+/* 출연진(동물·탑승자) — 3D와 가벼운 화면이 같은 순서를 씀 */
+const ANIMAL_NAMES = ['루돌프', '펭귄', '꿀꿀 돼지', '티라노', '판다', '왕닭', '고양이', '유니콘', '고무오리', '달팽이'];
+const ANIMAL_EMO = ['🦌', '🐧', '🐷', '🦖', '🐼', '🐔', '🐱', '🦄', '🦆', '🐌'];
+const RIDER_NAMES = ['산타', '요리사', '소방관', '우주비행사', '경찰', '해적 선장', '마법사', '의사', '공사 반장', '록스타', '선생님'];
+function castIdx(name, i) {
+  const o = S && S.casting && name ? S.casting[name] : null;
+  return [o && o[0] >= 0 ? o[0] % 10 : (i || 0) % 10, o && o[1] >= 0 ? o[1] % 11 : (i || 0) % 11];
+}
+const castText = (name, i) => { const [a, r] = castIdx(name, i); return ANIMAL_NAMES[a] + ' × ' + RIDER_NAMES[r]; };
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let use3D = store.get('gift.3d') ? store.get('gift.3d') === '1' : !matchMedia('(max-width: 760px)').matches;
+let pinDefault = false, quizText = '', answered = '', timingDone = null;
+
+/* 효과음·캐럴(합성음, 파일 없음) — 기기마다 켜고 끔 */
+const Sound = (() => {
+  let ctx = null, on = store.get('gift.sfx') === '1', bgmOn = false, bgmT = 0;
+  const ac = () => { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(f, d, type, v, t0) { const c = ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (t0 || 0); o.type = type || 'square'; o.frequency.value = f; g.gain.setValueAtTime(v || .12, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .03); }
+  function noise(d, v) { const c = ac(); if (!c) return; const b = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2); const s = c.createBufferSource(), g = c.createGain(); g.gain.value = v || .4; s.buffer = b; s.connect(g); g.connect(c.destination); s.start(); }
+  const fx = {
+    beep: () => tone(880, .14, 'square', .1), go: () => { noise(.4, .55); tone(1318, .3, 'square', .12); },
+    tick: () => tone(1500, .05, 'square', .06), end: () => { tone(1568, .5, 'sine', .14); tone(1568, .5, 'sine', .14, .55); },
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? .7 : .22, 'triangle', .18, i * .14)),
+    drum: () => { for (let i = 0; i < 24; i++) tone(110 + Math.random() * 40, .05, 'triangle', .22, i * .055); },
+    pop: () => tone(740 + Math.random() * 300, .07, 'sine', .07)
+  };
+  // 징글벨(1857년 곡, 저작권 만료) 후렴 — [음, 박]
+  const N = { C: 523, D: 587, E: 659, F: 698, G: 784 };
+  const SONG = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' ').map(x => [N[x[0]], parseFloat(x.slice(1))]);
+  function loop() {
+    if (!bgmOn) return; const c = ac(); if (!c) return;
+    const beat = .3; let t = 0;
+    SONG.forEach(([f, b]) => { tone(f, b * beat * .9, 'triangle', .05, t); tone(f / 2, b * beat * .5, 'sine', .03, t); t += b * beat; });
+    bgmT = setTimeout(loop, t * 1000 + 400);
+  }
+  return {
+    play(n) { if (on && fx[n]) fx[n](); }, get on() { return on; }, get bgmOn() { return bgmOn; },
+    set(v) { on = v; store.set('gift.sfx', v ? '1' : '0'); if (v) { ac(); fx.pop(); } },
+    bgm(v) { bgmOn = v; clearTimeout(bgmT); if (v) loop(); }
+  };
+})();
 let myTaps = 0, sent = 0, tapRound = '', lastDraw = '', busy = false, adminBuilt = false, chipKey = '';
 try { me = JSON.parse(store.get('gift.me') || 'null'); } catch (e) {}
 try { pin = sessionStorage.getItem('gift.pin') || ''; } catch (e) {}
@@ -922,8 +1216,17 @@ if (!GAS && !API_URL) {
     const st = Demo.getState(''), r = st.round;
     if (st.phase !== 'battle' || !r) return;
     const t = Date.now(); if (t < r.startAt || t > r.endAt) return;
-    P.d.forEach((row, k) => { if (k && String(row[0]).startsWith('bot')) { if (row[4] !== r.id) { row[4] = r.id; row[5] = 0; } row[5] += Math.round(Math.random() * 7 * (pep[row[2]] || 1)); } });
+    const md = r.mode || 'tap', el = (t - r.startAt) / 1000;
+    P.d.forEach((row, k) => {
+      if (!k || !String(row[0]).startsWith('bot')) return;
+      if (row[4] !== r.id) { row[4] = r.id; row[5] = 0; row[7] = 0; }
+      const pe = pep[row[2]] || 1;
+      if (md === 'tap') row[5] += Math.round(Math.random() * 7 * pe);
+      else if (md === 'shake') row[5] += Math.round(Math.random() * 3.5 * pe);
+      else if (!row[7] && Math.random() < .35) { row[7] = 1; row[5] = md === 'timing' ? Math.max(0, Math.round(100 - Math.abs(r.target + (Math.random() - .5) * 2.4 / pe - r.target) * 50)) : (Math.random() < .55 * pe ? 100 + Math.round(50 * (1 - el / r.secs)) : 0); }
+    });
   }, 1000);
+  setInterval(() => { const k = Math.floor(Math.random() * 96); if (Math.random() < .6) Demo.react('bot' + k, ['👏', '🔥', '🎉', '😂', '💖', '👍'][k % 6]); }, 1300);
   $('#demo').hidden = false;
 }
 function api(fn, ...a) {
@@ -979,7 +1282,7 @@ async function tick() {
   try {
     let st;
     const mine = !!me;
-    if (me && inBattle() && myTaps !== sent) { const n = myTaps; st = await api('tap', me.id, S.round.id, n); sent = n; }
+    if (me && inBattle() && myTaps !== sent && MD(S.round) !== 'quiz') { const n = myTaps; st = await api('tap', me.id, S.round.id, n); sent = n; }
     else st = await api('getState', me ? me.id : '');
     apply(st, mine && !!me);
   } catch (e) { toast('연결이 잠시 불안정해요: ' + errMsg(e)); }
@@ -997,13 +1300,23 @@ function render() {
   $('#title').textContent = S.title; document.title = S.title;
   $('#stat').textContent = `참가 ${S.total}명 · ${S.cohorts.length}개 ${UNIT()} · 선물 ${S.gifts.reduce((a, g) => a + g.left, 0)}개 남음`;
   renderJoin(); renderStage(); renderStand(); renderBoard(); renderGifts(); renderAdmin();
+  window.no3D = mode === 'play' && !use3D;
   if (Arena) Arena.update(S, me);
+  renderLanes(); renderRx();
+  const tb = $('#view3d'); tb.hidden = mode !== 'play' || !Arena; tb.textContent = use3D ? '📱 가볍게 보기' : '🛷 3D 레이스로 보기';
+  $('#bgmB').hidden = mode !== 'screen';
+  $('#sfxB').classList.toggle('on', Sound.on); $('#sfxB').textContent = Sound.on ? '🔔 효과음 켜짐' : '🔕 효과음';
+  $('#bgmB').classList.toggle('on', Sound.bgmOn); $('#bgmB').textContent = Sound.bgmOn ? '🎵 캐럴 켜짐' : '🎵 캐럴';
+  $('#rxBar').hidden = mode !== 'play' || !me;
 }
 function renderJoin() {
   const show = mode === 'play';
   $('#join').hidden = !show || !!me;
   $('#mebox').hidden = !show || !me;
-  const soloF = S.format && S.format.type === 'solo';
+  const soloF = S.format && S.format.type === 'solo', autoT = S.autoTeam && !soloF;
+  $('#chips').hidden = $('#cLbl').hidden = autoT;
+  $('#autoNote').hidden = !autoT;
+  $('#closedNote').hidden = S.joinOpen !== false;
   $('#cLbl').textContent = soloF ? '소속 (선택 · 개인전이라 안 골라도 돼요)' : `우리 ${UNIT()}`; $('#tap').setAttribute('aria-label', `우리 ${UNIT()} 응원 탭`);
   const key = S.cohorts.map(c => c.name).join('|') + pickC;
   if (key !== chipKey) {
@@ -1015,6 +1328,10 @@ function renderJoin() {
     $('#mebox').innerHTML = `<span class="dot" style="background:${col(c && c.i)}"></span><span>${esc(me.name)}${me.cohort ? ' · ' + esc(me.cohort) : ''}</span>` +
       (me.won && me.won !== '(불참)' ? `<span class="won">당첨: ${esc(me.won)}</span>` : '') + `<button class="out" id="out">다른 이름으로</button>`;
   }
+}
+function quizLine(R) {
+  const q = R && R.quiz; if (!q) return '';
+  return `<div class="quizans"><p>${esc(q.q)}</p><b>정답 ${q.ans === 'O' ? '⭕' : '❌'}</b><span>맞힌 사람 ${q.right}명 · ⭕ ${q.o} · ❌ ${q.x}</span></div>`;
 }
 function setStage(top, bot) {
   if ($('#stTop').dataset.k !== top) { $('#stTop').innerHTML = top; $('#stTop').dataset.k = top; }
@@ -1030,13 +1347,27 @@ function renderStage() {
   let p = S.phase; if (p === 'award' && S.award && t < S.award.startAt && S.result) p = 'result';
   let showTap = false;
   if (p === 'battle' && r) {
-    const myC = me && cohortOf(me.cohort);
-    if (t < r.startAt) setStage(`<p class="kick">${r.of > 1 ? `${r.of}판 중 ${r.no}판째 · ` : ''}응원 배틀 ${r.secs}초</p><div class="disp huge" id="cd"></div><p class="sub">준비! 시작하면 버튼을 마구 누르세요</p>`);
-    else if (t <= r.endAt) {
-      setStage(`<p class="kick">${r.of > 1 ? `${r.no}판째 · ` : ''}남은 시간</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="cd"></div>`, r.type === 'solo' ? `<p class="sub">개인전! <b>각자 탭 수</b>로 겨뤄요. 상위 8명이 썰매를 타요.</p>${mode === 'play' && me ? '<p class="kick" id="myRank"></p>' : ''}` : `<p class="sub">${UNIT()}별 <b>1인당 평균 탭 수</b>로 겨뤄요. 인원이 적어도 불리하지 않아요.</p>`);
-      showTap = mode === 'play' && !!me;
-      if (showTap && myC) $('#tap').style.background = col(myC.i);
-    } else setStage(`<p class="kick">배틀 종료</p><div class="disp mid">결과 집계 중!</div><p class="sub">잠시 후 ${r.type === 'solo' ? '1등이' : '우승 ' + J(UNIT(), '이', '가')} 자동으로 발표돼요.</p>`);
+    const myC = me && cohortOf(me.cohort), md = MD(r), M_ = MODES[md], play = mode === 'play' && !!me;
+    const head = r.of > 1 ? `${r.of}판 중 ${r.no}판째 · ` : '';
+    if (t < r.startAt) {
+      const what = md === 'timing' ? `정확히 <b>${r.target}초</b>에 멈추면 100점!` : md === 'quiz' ? `${r.qNo}/${r.qOf}번 문제 · 맞히고 빨리 낼수록 점수가 커요` : M_.how;
+      const perm = play && md === 'shake' && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function' && !shakeOK ? '<button id="shakeP" class="big" style="max-width:320px">📳 흔들기 켜기 (아이폰)</button>' : '';
+      setStage(`<p class="kick">${head}${M_.n}${md === 'tap' || md === 'shake' ? ` ${r.secs}초` : ''}</p><div class="disp huge" id="cd"></div><p class="sub">준비! ${what}</p>${perm}`);
+    } else if (t <= r.endAt) {
+      if (md === 'quiz') {
+        const ox = play ? (answered === r.id + 'O' || answered === r.id + 'X' ? `<p class="kick">${answered.slice(-1) === 'O' ? '⭕' : '❌'} 골랐어요! 정답은 잠시 후 공개!</p>` : '<div class="ox"><button data-ox="O" aria-label="O">⭕</button><button data-ox="X" aria-label="X">❌</button></div>') : '';
+        setStage(`<p class="kick">${head}OX 퀴즈 ${r.qNo}번 · 남은 시간 <span id="cd"></span>초</p><div class="quizq">${esc(r.q)}</div>`, ox);
+      } else if (md === 'timing') {
+        const done = timingDone && timingDone.id === r.id;
+        setStage(`<p class="kick">${head}정확히 ${r.target}초에 멈추세요!</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="tm">0.00</div>`,
+          play ? (done ? `<p class="kick">${timingDone.sec.toFixed(2)}초에 멈췄어요! <b>${timingDone.pts}점</b></p>` : '<button id="stopB" class="stopb">멈춰!</button>') : `<p class="sub">3초가 지나면 시계가 사라져요. 마음속으로 세어 보세요!</p>`);
+      } else {
+        setStage(`<p class="kick">${head}남은 시간</p><div class="disp ${mode === 'screen' ? 'huge' : 'mid'}" id="cd"></div>`, r.type === 'solo' ? `<p class="sub">개인전! <b>각자 ${M_.u === '탭' ? '탭' : '흔든'} 수</b>로 겨뤄요. 상위 8명이 썰매를 타요.</p>${play ? '<p class="kick" id="myRank"></p>' : ''}` : `<p class="sub">${UNIT()}별 <b>1인당 평균</b>으로 겨뤄요. 인원이 적어도 불리하지 않아요.</p>`);
+        showTap = play;
+        if (showTap && myC) $('#tap').style.background = col(myC.i);
+        $('#tap small').textContent = md === 'shake' ? (shakeLive ? '폰을 흔들어요!' : '흔들기가 안 되면 눌러요') : '눌러서 응원!';
+      }
+    } else setStage(`<p class="kick">${M_.n} 끝</p><div class="disp mid">결과 집계 중!</div><p class="sub">잠시 후 ${r.type === 'solo' ? '1등이' : '우승 ' + J(UNIT(), '이', '가')} 자동으로 발표돼요.</p>`);
   } else if (p === 'result' && S.result && S.result.solo) {
     const R = S.result, multi = R.of > 1, tot = {};
     (R.standings || []).forEach(x => { tot[x.key] = x.total; });
@@ -1045,9 +1376,9 @@ function renderStage() {
       const list = R.standings.map((x, i) => `<li${x.key === mine ? ' style="font-weight:900"' : ''}><span>${i + 1}위</span><span>${esc(nmOf(x))}</span><span>총 ${x.total}점${x.wins ? ` · 판 1등 ${x.wins}` : ''}</span></li>`).join('');
       setStage(R.champion ? `<p class="kick">${R.of}판 총점 개인전 최종 우승</p><div class="disp huge">${esc(R.champion)}</div>` : `<div class="disp mid">기록이 없어요</div>`, `<ol class="rank">${list}</ol>`);
     } else {
-      const list = R.ranking.map(x => `<li${x.key === mine ? ' style="font-weight:900"' : ''}><span>${x.place}위</span><span>${esc(nmOf(x))}</span><span>${x.taps}탭${multi ? ` · +${x.pts}점 → 총 ${tot[x.key] || 0}점` : ''}</span></li>`).join('');
+      const list = R.ranking.map(x => `<li${x.key === mine ? ' style="font-weight:900"' : ''}><span>${x.place}위</span><span>${esc(nmOf(x))}</span><span>${x.taps}${PU(R)}${multi ? ` · +${x.pts}점 → 총 ${tot[x.key] || 0}점` : ''}</span></li>`).join('');
       setStage(R.winner ? `<p class="kick">${multi ? `${R.of}판 중 ${R.no}판 1등` : '개인전 1등'}</p><div class="disp huge">${esc(R.winner)}</div><p class="sub">참가 ${R.total}명 중 1등!</p>` : `<div class="disp mid">기록이 없어요</div>`,
-        `<ol class="rank">${list}</ol>${S.me && S.me.rank > 10 ? `<p class="kick">내 순위 ${S.me.rank}위 · ${S.me.taps}탭</p>` : ''}`);
+        `<ol class="rank">${list}</ol>${S.me && S.me.rank > 10 ? `<p class="kick">내 순위 ${S.me.rank}위 · ${S.me.taps}${PU(R)}</p>` : ''}${quizLine(R)}`);
     }
   } else if (p === 'result' && S.result) {
     const R = S.result, multi = R.of > 1, tot = {};
@@ -1058,10 +1389,10 @@ function renderStage() {
       setStage(R.champion ? `<p class="kick">${R.of}판 총점 최종 우승</p><div class="disp huge" style="color:${col(w && w.i)}">${esc(R.champion)}</div>` : `<div class="disp mid">기록이 없어요</div>`, `<ol class="rank">${list}</ol>`);
     } else {
       const w = cohortOf(R.winner);
-      const list = R.ranking.map(x => `<li><span>${x.place || ''}위</span><span>${esc(x.name)}</span><span>${x.avg}탭/인${multi ? ` · +${x.pts}점 → 총 ${tot[x.name] || 0}점` : ` · ${x.present}명`}</span></li>`).join('');
+      const list = R.ranking.map(x => `<li><span>${x.place || ''}위</span><span>${esc(x.name)}</span><span>${x.avg}${PU(R)}/인${multi ? ` · +${x.pts}점 → 총 ${tot[x.name] || 0}점` : ` · ${x.present}명`}</span></li>`).join('');
       const kick = multi ? `${R.of}판 중 ${R.no}판 우승` : '응원 배틀 우승';
       setStage(R.winner ? `<p class="kick">${kick}</p><div class="disp huge" style="color:${col(w && w.i)}">${esc(R.winner)}</div>${multi ? `<p class="sub">다음 판도 기대해 주세요!</p>` : ''}` : `<div class="disp mid">기록이 없어요</div>`,
-        `<ol class="rank">${list}</ol>`);
+        `<ol class="rank">${list}</ol>${quizLine(R)}`);
     }
   } else if (p === 'award' && S.award) {
     const A = S.award, items = [...A.items].sort((a, b) => a.place - b.place);
@@ -1080,12 +1411,76 @@ function renderStage() {
   $('#tap').hidden = !showTap;
   frame();
 }
+let sndKey = '';
 function frame() {
   if (!S) return;
   const cd = $('#cd'), r = S.round;
   if (cd && r) { const t = now(); cd.textContent = t < r.startAt ? Math.ceil((r.startAt - t) / 1000) : Math.max(0, Math.ceil((r.endAt - t) / 1000)); }
+  const tm = $('#tm');
+  if (tm && r) { const el = (now() - r.startAt) / 1000; tm.textContent = timingDone && timingDone.id === r.id ? timingDone.sec.toFixed(2) : el < 3 ? Math.max(0, el).toFixed(2) : '?.??'; }
+  // 효과음: 카운트다운 삑·출발 탕·마지막 5초 똑딱·종료
+  if (r && S.phase === 'battle') {
+    const t = now(), k = t < r.startAt ? 'c' + Math.ceil((r.startAt - t) / 1000) : t <= r.endAt ? (r.endAt - t < 5000 && MD(r) !== 'timing' ? 'l' + Math.ceil((r.endAt - t) / 1000) : 'run') : 'end';
+    if (r.id + k !== sndKey) {
+      const prev = sndKey; sndKey = r.id + k;
+      if (prev.startsWith(r.id) || k[0] === 'c') Sound.play(k[0] === 'c' ? (Number(k.slice(1)) <= 3 ? 'beep' : '') : k === 'run' ? (prev.startsWith(r.id + 'c') ? 'go' : '') : k[0] === 'l' ? 'tick' : 'end');
+    }
+  }
   if (sub() !== subKey) { renderStage(); if (mode === 'admin') renderAdmin(); }
-  const mr = $('#myRank'); if (mr && S.me) mr.textContent = S.me.rank ? `내 순위 ${S.me.rank}위 · ${S.me.taps}탭` : '버튼을 눌러 순위에 올라가세요!';
+  const mr = $('#myRank'); if (mr && S.me) mr.textContent = S.me.rank ? `내 순위 ${S.me.rank}위 · ${S.me.taps}${PU()}` : '버튼을 눌러 순위에 올라가세요!';
+}
+/* 가벼운 화면: 팀별 레인에 동물 이모지가 달려요 */
+function renderLanes() {
+  const box = $('#lanes'), show = mode === 'play' && !use3D && S && (S.cohorts.length || isSolo());
+  box.hidden = !show; if (!show) return;
+  const r = S.round, live = r && (S.phase === 'battle' || ((S.phase === 'result' || S.phase === 'award' || S.phase === 'draw') && S.result && S.result.roundId === r.id));
+  let rows;
+  if (live && MD(r) === 'quiz' && S.phase === 'battle') { box.innerHTML = '<p class="lnote">🤫 OX 퀴즈 중에는 점수가 숨겨져요</p>'; return; }
+  if (isSolo()) rows = (S.indiv || []).slice(0, 8).map((x, i) => { const c = cohortOf(x.cohort); return { n: x.name, v: x.taps, e: ANIMAL_EMO[i % 10], c: col(c ? c.i : i), me: S.me && S.me.key === x.key }; });
+  else rows = S.cohorts.map(c => ({ n: c.name, v: live ? c.avg : c.present, e: ANIMAL_EMO[castIdx(c.name, c.i)[0]], c: col(c.i), me: me && me.cohort === c.name }));
+  const mx = Math.max(1, live && r ? modeMax(r, 4) : 1, ...rows.map(x => x.v));
+  const lead = live ? Math.max(0, ...rows.map(x => x.v)) : -1;
+  box.innerHTML = (rows.length ? rows.map(x => `<div class="ln${x.me ? ' me' : ''}"><span class="lnm" style="color:${x.c}">${esc(x.n)}</span><div class="ltr"><i style="left:${Math.min(92, x.v / mx * 92)}%">${x.v === lead && lead > 0 ? '👑' : ''}${x.e}</i></div><b>${x.v}${live ? PU() : '명'}</b></div>`).join('') : '<p class="lnote">배틀이 시작되면 순위가 보여요</p>');
+}
+/* 응원 이모지가 화면에 둥둥 */
+const rxSeen = {};
+function renderRx() {
+  const now_ = Date.now() + off;
+  (S.rx || []).forEach(x => { const k = x[0] + x[1] + x[3]; if (rxSeen[k] || now_ - x[0] > 6000) return; rxSeen[k] = 1; floatRx(x[1], x[2], x[3]); });
+}
+function floatRx(emo, ci, who) {
+  if (mode === 'admin') return;
+  const box = $('#rxFloat'), el = document.createElement('div');
+  el.className = 'rxi'; el.style.left = (6 + Math.random() * 84) + '%'; el.style.setProperty('--d', (3 + Math.random() * 1.6) + 's');
+  el.innerHTML = `${emo}${who && mode === 'screen' ? `<small style="background:${ci >= 0 ? col(ci) : '#555'}">${esc(who)}</small>` : ''}`;
+  box.appendChild(el); setTimeout(() => el.remove(), 5000);
+  if (mode === 'screen') Sound.play('pop');
+}
+/* 흔들기 */
+let shakeOK = false, shakeLive = false, lastShake = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
+  shakeLive = true;
+  const m = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2), t = Date.now();
+  const r = S && S.round;
+  if (m > 22 && t - lastShake > 140 && r && MD(r) === 'shake' && now() >= r.startAt && now() <= r.endAt && me) { lastShake = t; myTaps++; vib(6); }
+}
+function enableShake() {
+  if (shakeOK) return; shakeOK = true;
+  window.addEventListener('devicemotion', onMotion);
+}
+/* 사진 저장: 3D 장면 + 제목·우승 글씨 */
+async function saveShot(line1, line2) {
+  const W = 1280, H = 720, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e1736'); g.addColorStop(1, '#5b1636'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const src = Arena && Arena.snapshot ? Arena.snapshot() : '';
+  if (src) { const im = new Image(); await new Promise(r => { im.onload = r; im.onerror = r; im.src = src; }); if (im.width) { const k = Math.max(W / im.width, H / im.height); x.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); } }
+  const sh = x.createLinearGradient(0, H * .55, 0, H); sh.addColorStop(0, 'rgba(14,23,54,0)'); sh.addColorStop(1, 'rgba(14,23,54,.92)'); x.fillStyle = sh; x.fillRect(0, 0, W, H);
+  x.textAlign = 'left'; x.fillStyle = '#ffe3a3'; x.font = '700 30px "Pretendard Variable",sans-serif'; x.fillText('🎁 ' + (S ? S.title : ''), 48, H - 150);
+  x.fillStyle = '#fff'; x.font = '400 84px "Black Han Sans",sans-serif'; x.fillText(line1 || '', 48, H - 66);
+  x.fillStyle = '#c9d2f3'; x.font = '600 26px "Pretendard Variable",sans-serif'; x.fillText((line2 ? line2 + ' · ' : '') + new Date().toLocaleDateString('ko-KR'), 48, H - 28);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', .92); a.download = (S ? S.title : '선물 썰매 레이스').replace(/[\\/:*?"<>|]/g, '') + '_' + new Date().toISOString().slice(0, 10) + '.jpg'; a.click();
+  toast('사진을 저장했어요 📸');
 }
 function renderBoard() {
   const p = S.phase, live = (p === 'battle' || p === 'result') && S.round;
@@ -1097,18 +1492,18 @@ function renderBoard() {
     $('#board').innerHTML = (list.length ? list.map((x, i) => { if (!i || x.taps !== list[i - 1].taps) rk = i + 1; const c = cohortOf(x.cohort); return `<div class="row${S.me && S.me.key === x.key ? ' me' : ''}">
       <span class="nm"><i style="background:${col(c ? c.i : i)}"></i>${rk}. ${esc(x.name)}</span>
       <div class="bar"><b style="width:${x.taps / max * 100}%;background:${col(c ? c.i : i)}"></b></div><span class="v">${x.taps}</span>${x.cohort ? `<span class="ex">${esc(x.cohort)}</span>` : ''}</div>`; }).join('') : '<p class="empty">버튼을 누르면 순위가 나타나요.</p>')
-      + (S.me && S.me.rank > 10 ? `<p class="kick" style="margin-top:10px">내 순위 ${S.me.rank}위 · ${S.me.taps}탭</p>` : '');
+      + (S.me && S.me.rank > 10 ? `<p class="kick" style="margin-top:10px">내 순위 ${S.me.rank}위 · ${S.me.taps}${PU()}</p>` : '');
     return;
   }
 
-  $('#bdT').textContent = live ? '응원 게이지 (1인당 탭)' : `${UNIT()}별 출석`;
+  $('#bdT').textContent = live ? `응원 게이지 (1인당 ${PU()})` : `${UNIT()}별 출석`;
   const val = c => live ? c.avg : c.present;
   const max = Math.max(1, ...S.cohorts.map(val));
   $('#board').innerHTML = S.cohorts.length ? S.cohorts.map(c => `<div class="row${me && me.cohort === c.name ? ' me' : ''}">
     <span class="nm"><i style="background:${col(c.i)}"></i>${esc(c.name)}</span>
     <div class="bar"><b style="width:${val(c) / max * 100}%;background:${col(c.i)}"></b></div>
     <span class="v">${val(c)}${live ? '' : '명'}</span>
-    <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}탭` : (Arena ? '🛷 ' + esc(Arena.cast(c.i)) : '')}${c.wins ? ` · 배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
+    <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}${PU()}` : '🛷 ' + esc(castText(c.name, c.i))}${c.wins ? ` · 배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
     : `<p class="empty">진행 화면에서 ${J(UNIT(), '을', '를')} 등록해 주세요.</p>`;
 }
 function renderStand() {
@@ -1463,7 +1858,7 @@ const Arena = (() => {
     return new T.CanvasTexture(fc);
   }
   function sled(c, name, idx) {
-    const A = ANIMALS[(idx || 0) % ANIMALS.length], P = RIDERS[(idx || 0) % RIDERS.length];
+    const ci = castIdx(name, idx), A = ANIMALS[ci[0] % ANIMALS.length], P = RIDERS[ci[1] % RIDERS.length];
     const g = new T.Group(), cm = M(c, { roughness: .35 }), car = new T.Group(); g.add(car);
     car.add(mk(new T.BoxGeometry(1.5, .55, 1.05), cm, 0, .62, 0), mk(new T.BoxGeometry(.28, .75, 1.05), cm, -.68, 1.02, 0), mk(new T.BoxGeometry(1.52, .08, 1.07), gold, 0, .92, 0));
     [-1, 1].forEach(s => { const r = mk(runnerG, gold, 0, .95, s * .45); r.rotation.z = Math.PI * 1.22; car.add(r); car.add(mk(new T.BoxGeometry(1.7, .06, .07), gold, 0, .12, s * .45)); });
@@ -1544,7 +1939,7 @@ const Arena = (() => {
   const jong = w => { const c = String(w).trim().slice(-1).charCodeAt(0); if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 > 0; return /[013678]$/.test(w); };
   const ig = w => w + (jong(w) ? '이' : '가'), eun = w => w + (jong(w) ? '은' : '는'), wa = w => w + (jong(w) ? '과' : '와');
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const fmtN = v => (Math.round(v * 10) / 10) + (solo_ ? '탭' : '탭');
+  const fmtN = v => (Math.round(v * 10) / 10) + PU();
   let solo_ = false;
   const ANIM_LINE = {
     '루돌프': n => `빨간 코 루돌프, 반짝반짝 전력 질주! ${n} 힘내요!`,
@@ -1626,12 +2021,12 @@ const Arena = (() => {
   let myC = '', myK = '';
   function setFlag(s, name) { const old = s.flag.material.map; s.flag.material.map = flagTex(name || ' ', s.color); s.flag.material.needsUpdate = true; if (old) old.dispose(); }
   function update(S, me) {
-    if (!S) { el.hidden = true; return; }
+    if (!S || window.no3D) { el.hidden = true; return; }
     const r = S.round, raced = r && (S.phase === 'battle' || ((S.phase === 'result' || S.phase === 'draw' || S.phase === 'award') && S.result && S.result.roundId === r.id));
     const solo = raced ? r.type === 'solo' : S.format && S.format.type === 'solo';
     if (!solo && !S.cohorts.length) { el.hidden = true; return; }
     el.hidden = false; myC = me ? me.cohort : ''; myK = me && S.me ? S.me.key : '';
-    const k = solo ? 'solo8' : S.cohorts.map(c => c.name + c.i).join('|');
+    const k = solo ? 'solo8' : S.cohorts.map(c => c.name + c.i).join('|') + JSON.stringify(S.casting || {});
     if (k !== key) { key = k; kind = ''; build(solo ? Array.from({ length: 8 }, (_, i) => ({ name: '', i })) : S.cohorts); sleds.forEach(s => { s.solo = solo; s.key = ''; if (solo) { s.name = ''; setFlag(s, ''); label(s); } }); }
     const nk = raced ? r.id : 'lobby';
     if (nk !== kind) { kind = nk; win = ''; crown.visible = false; opened = 0; said = {}; lastLead = ''; pops.splice(0).forEach(g => scene.remove(g)); clearGifts(); awardQ.length = 0; sleds.forEach(s => { s.tx = X0 - 1.6; s.g.position.y = 0; s.g.rotation.y = 0; if (!raced) { s.x = s.tx; } }); }
@@ -1645,24 +2040,24 @@ const Arena = (() => {
       sleds.forEach(s => { if (!s.key || !inTop[s.key]) { if (s.key) { s.key = ''; s.x = X0 - 3; } free.push(s); } });
       top.forEach(x => { if (!sleds.some(s => s.key === x.key)) { const s = free.shift(); if (s) { s.key = x.key; s.x = X0 - 3; } } });
       const mx = Math.max(0, ...top.map(x => x.v));
-      const scale = done ? Math.max(1, mx) : Math.max(r ? r.secs * 5 : 1, mx);
+      const scale = done ? Math.max(1, mx) : Math.max(r ? modeMax(r, 5) : 1, mx);
       const leadK = fin ? S.result.championKey : top[0] && top[0].v > 0 ? top[0].key : '';
       sleds.forEach(s => {
         const x = s.key ? inTop[s.key] : null, v = x ? x.v : 0, nm = x ? x.name : '';
         s.tx = x ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6; s.val = x ? v : -1;
         if (nm !== s.name) { s.name = nm; setFlag(s, nm); }
-        const text = !raced ? '출발 대기' : !x ? '' : fin ? `총 ${v}점` : `${v}탭`, lead = !!x && s.key === leadK, mine = !!x && s.key === myK;
+        const text = !raced ? '출발 대기' : !x ? '' : fin ? `총 ${v}점` : `${v}${PU(r)}`, lead = !!x && s.key === leadK, mine = !!x && s.key === myK;
         if (text !== s.text || lead !== s.lead || mine !== s.mine || s.lbl !== nm) { s.text = text; s.lead = lead; s.mine = mine; s.lbl = nm; label(s); }
       });
     } else {
       const tot = {};
       if (fin) (S.result.standings || []).forEach(x => { tot[x.name] = x.total; });
       const vals = S.cohorts.map(c => fin ? (tot[c.name] || 0) : raced ? c.avg : c.present), top = Math.max(0, ...vals);
-      const scale = done ? Math.max(1, top) : Math.max(r ? r.secs * 4 : 1, top);
+      const scale = done ? Math.max(1, top) : Math.max(r ? modeMax(r, 4) : 1, top);
       sleds.forEach((s, i) => {
         const v = vals[i];
         s.tx = raced ? X0 - 1.6 + (v / scale) * (LEN - .8) : X0 - 1.6; s.val = v;
-        const text = fin ? `총 ${v}점` : raced ? `${v}탭` : `${v}명 탑승`, lead = fin ? s.name === S.result.champion : raced && v > 0 && v === top, mine = s.name === myC;
+        const text = fin ? `총 ${v}점` : raced ? `${v}${PU(r)}` : `${v}명 탑승`, lead = fin ? s.name === S.result.champion : raced && v > 0 && v === top, mine = s.name === myC;
         if (text !== s.text || lead !== s.lead || mine !== s.mine) { s.text = text; s.lead = lead; s.mine = mine; label(s); }
       });
     }
@@ -1838,7 +2233,8 @@ const Arena = (() => {
     });
   }
   const cast = i => ANIMALS[i % ANIMALS.length].n + ' × ' + RIDERS[i % RIDERS.length].n;
-  return { update, award, clearGifts, cast };
+  function snapshot() { try { R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', .92); } catch (e) { return ''; } }
+  return { update, award, clearGifts, cast, snapshot, say: t => say(t) };
 })();
 
 /* ---------- 진행자 ---------- */
@@ -1858,6 +2254,8 @@ function renderAdmin() {
     adminBuilt = true; box.dataset.v = 'ctl';
     box.dataset.unit = UNIT();
     box.innerHTML = `<h2>진행 콘솔</h2>
+<div class="guide" id="guide"></div>
+<p class="pinwarn" id="pinWarn" hidden>⚠️ 진행 PIN이 아직 처음 값(1234)이에요. 참가자가 진행 화면에 들어올 수 있으니 <b>5. 설정</b>에서 꼭 바꿔 주세요.</p>
 <h3>어떤 자리에서 쓰나요? <span class="note">누르면 제목·팀 이름·경기 방식이 한 번에 맞춰져요</span></h3>
 <div class="scenes">${SCENES.map((x, i) => `<button data-scene="${i}" class="scene${(S.unit || '팀') === x.unit && (x.solo ? 1 : 0) === (S.format.type === 'solo' ? 1 : 0) ? ' on' : ''}"><span>${x.ic}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
 <h3>1. 경기 방식</h3>
@@ -1865,8 +2263,10 @@ function renderAdmin() {
 <p class="note">개인전은 각자 탭 수로 순위를 매기고, 상위 8명이 썰매를 타요. 등수별 점수를 1위부터 쉼표로 적어요. 여러 판이면 판마다 받은 점수를 더한 총점으로 최종 우승을 가려요(동점이면 판 우승 많은 ${UNIT()}).</p>
 <p class="note" id="mStat"></p><p class="note" id="fHint" style="color:var(--red);font-weight:700"></p>
 <h3>2. 경기 진행</h3>
-<div class="btns"><select id="secs" aria-label="배틀 시간" style="flex:0 1 120px"><option value="10">10초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
-<p class="note">이 버튼만 누르면 돼요. 배틀이 끝나면 결과가, 마지막 판이 끝나면 최종 집계가 자동으로 떠요.</p>
+<div class="btns"><select id="gm" aria-label="게임 종류" style="flex:0 1 160px"><option value="tap">👆 탭 배틀</option><option value="shake">📳 흔들기 배틀</option><option value="timing">⏱ 타이밍 게임</option><option value="quiz">⭕ OX 퀴즈</option></select><select id="secs" aria-label="배틀 시간" style="flex:0 1 110px"><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
+<p class="note" id="gmHint">이 버튼만 누르면 돼요. 배틀이 끝나면 결과가, 마지막 판이 끝나면 최종 집계가 자동으로 떠요.</p>
+<div id="quizBox" hidden><label>OX 퀴즈 문제 (한 줄에 하나: 문제 / O 또는 X)<textarea id="quizT" rows="5" placeholder="지구는 태양 둘레를 돈다 / O&#10;고래는 물고기다 / X&#10;우리 학교 개교기념일은 5월이다 / O"></textarea></label>
+<div class="btns"><button data-a="quizsave">문제 저장</button><span class="note" id="quizInfo"></span></div></div>
 <div class="btns" style="margin-top:6px"><button data-a="finish" class="mini">지금 바로 결과 확정</button><button data-a="lobby" class="mini">대기 화면으로</button></div>
  <h3>3. 순위별 선물</h3>
 <p class="note">순위마다 줄 선물을 적어요. 목록에 없는 선물 이름을 적으면 선물 목록에 자동으로 추가돼요. <span id="pzWho"></span></p>
@@ -1878,10 +2278,14 @@ function renderAdmin() {
 <h3>4. 추가 추첨 <span class="note">(순위와 별개로 깜짝 추첨)</span></h3><div class="btns"><select id="gsel" aria-label="선물"></select><select id="dmode" aria-label="추첨 방식"><option value="champ" id="dChamp">우승 ${UNIT()} 안에서</option><option value="weighted">점수만큼 확률 가중</option><option value="all">전체 균등</option></select><button data-a="draw" class="pri">추첨!</button></div>
 <div class="btns" style="margin-top:8px"><button data-a="void">직전 당첨자 불참 처리</button></div>
 <p class="note">이미 당첨된 사람은 다시 뽑히지 않아요. 불참 처리하면 선물 수량이 돌아오고 그 사람은 이후 추첨에서 빠져요.</p>
-<h3>참가자 관리 <span class="note" id="ppN"></span></h3>
+<h3>입장 · 참가자 관리 <span class="note" id="ppN"></span></h3>
+<div class="btns"><button data-a="join" id="joinB">🔒 입장 마감하기</button><label class="chk" style="margin:0 6px"><input type="checkbox" id="autoT"> 🎲 ${UNIT()} 자동 배정</label><button data-a="shuffle" class="mini">랜덤으로 다시 나누기</button></div>
+<p class="note">자동 배정을 켜면 참가자는 이름만 적고, 인원이 가장 적은 ${UNIT()}에 들어가요. '랜덤으로 다시 나누기'는 지금 들어온 모두를 고르게 섞어요.</p>
 <div class="btns"><input id="ppQ" placeholder="이름으로 찾기" aria-label="이름으로 찾기" style="flex:1 1 160px;width:auto"><select id="ppC" aria-label="${UNIT()}별 보기" style="flex:0 1 150px"></select><button data-a="ppload">새로고침</button></div>
 <div id="ppList" class="pp"><p class="note">불러오는 중…</p></div>
-<p class="note">잘못 들어온 이름이나 장난 입장을 내보낼 수 있어요. 내보낸 사람 폰은 입장 화면으로 돌아가고, 당첨 기록은 그대로 남아요.</p>
+<p class="note">잘못 들어온 이름이나 장난 입장을 내보낼 수 있어요. 내보낸 사람 폰은 입장 화면으로 돌아가고, 당첨 기록은 그대로 남아요. 욕설이 들어간 이름은 입장할 때 막혀요.</p>
+<h3>기록 저장</h3>
+<div class="btns"><button data-a="csvw">🎁 당첨자 명단 (엑셀)</button><button data-a="csvp">👥 참가자·점수 (엑셀)</button><button data-a="print">🖨 결과 인쇄</button></div>
 <h3>5. 설정</h3>
 <label>모임 이름 (맨 위 제목)<input id="cT" maxlength="40"></label>
 <label>팀을 부르는 말 <span class="note">— 모둠, 반, 기수, 팀, 조, 부서, 동아리…</span><input id="cU" maxlength="6" list="unitList" placeholder="팀"></label><datalist id="unitList"><option value="모둠"><option value="반"><option value="기수"><option value="팀"><option value="조"><option value="부서"><option value="동아리"><option value="학년"></datalist>
@@ -1891,8 +2295,15 @@ function renderAdmin() {
 <div id="cBulk" hidden><label>여러 ${UNIT()} 한 번에 (예: 1~12기, 1~6반, 1~6모둠 — 숫자만 적으면 1${UNIT()}~12${UNIT()})<input id="cRange" placeholder="1~12기"></label><button data-a="crange">만들기</button></div>
 <label>선물 (한 줄에 하나: 선물명 / 수량)<textarea id="cG" rows="4"></textarea></label>
 <button data-a="save" class="pri">설정 저장</button>
+<h3>${UNIT()}별 출연진 고르기 <span class="note">— 썰매를 끄는 동물과 모는 사람</span></h3>
+<div id="castBox" class="castbox"></div>
+<div class="btns" style="margin-top:8px"><button data-a="cast">출연진 저장</button><button data-a="castauto" class="mini">모두 자동으로</button></div>
+<h3>진행 PIN 바꾸기</h3>
+<div class="btns"><input id="newPin" type="password" maxlength="12" placeholder="새 PIN (숫자·영문 4~12자)" style="flex:1 1 200px;width:auto" autocomplete="new-password"><button data-a="pin">PIN 바꾸기</button></div>
 <h3>초기화</h3><div class="btns"><button data-a="rwins" class="warn">경기 점수·우승 기록</button><button data-a="rall" class="warn">참가자·당첨 전체</button></div>`;
-    fillCfg(); fillFmt(); fillPz(); loadPeople();
+    fillCfg(); fillFmt(); fillPz(); loadPeople(); drawCast();
+    $('#gm').value = store.get('gift.gm') || 'tap'; $('#quizT').value = quizText;
+    if (!quizText && !adminInfo) { adminInfo = 1; api('adminCheck', pin).then(st => { pinDefault = !!st.pinDefault; quizText = st.quizText || ''; if ($('#quizT') && !$('#quizT').value) $('#quizT').value = quizText; renderAdmin(); }).catch(() => {}); }
   }
   if (S.total !== ppTotal && ppTotal !== -1) { ppTotal = S.total; clearTimeout(loadPeople.t); loadPeople.t = setTimeout(loadPeople, 400); }
   const m = S.match;
@@ -1908,6 +2319,25 @@ function renderAdmin() {
     else lb = m.results.length ? `${m.results.length + 1}판 시작` : (m.rounds > 1 ? '1판 시작' : '배틀 시작');
     if (nb.textContent !== lb) nb.textContent = lb;
     nb.disabled = !!running; }
+  { // 게임 종류·입장·안내
+    const gm = $('#gm').value; $('#quizBox').hidden = gm !== 'quiz';
+    $('#gmHint').textContent = { tap: '버튼을 많이 누른 쪽이 이겨요. 끝나면 결과가 자동으로 떠요.', shake: '폰을 흔든 횟수로 겨뤄요. 아이폰은 시작 전에 "흔들기 켜기"를 눌러야 해요. 흔들기가 안 되는 기기는 버튼으로 참여해요.', timing: '시계가 3초 뒤 사라져요. 정해진 초에 가장 가깝게 멈추면 100점! (배틀 시간의 60%가 목표 초)', quiz: '한 판에 한 문제씩 나가요. 맞히면 100점 + 빨리 낼수록 최대 50점. 문제 중에는 점수가 숨겨져요.' }[gm];
+    const L = (($('#quizT').value || '').split('\n').filter(l => /[\s/|,](O|X|o|x|○|×)\s*$/.test(l.trim()))).length;
+    $('#quizInfo').textContent = L ? `${L}문제 · 다음은 ${(S.quizNo || 0) % Math.max(1, S.quizN || L) + 1}번` : '문제를 적고 저장해 주세요';
+    $('#joinB').textContent = S.joinOpen === false ? '🔓 입장 다시 열기' : '🔒 입장 마감하기';
+    $('#joinB').classList.toggle('armed', S.joinOpen === false);
+    $('#autoT').checked = !!S.autoTeam; $('#autoT').disabled = isSolo();
+    $('#pinWarn').hidden = !pinDefault;
+    const R = S.result, aw = R && S.awarded === R.roundId, r = S.round, t = now();
+    let g;
+    if (!S.total) g = `① <b>큰 화면</b> 탭을 프로젝터에 띄워 QR로 입장을 받으세요.${S.joinOpen === false ? ' (지금 입장이 마감돼 있어요!)' : ''}`;
+    else if (S.phase === 'battle' && r && t <= r.endAt + 4000) g = '⏳ 경기 중이에요. 끝나면 결과가 자동으로 떠요.';
+    else if (S.match && S.match.done && R && R.final !== false && S.prizes.length && !aw) g = '🏆 최종 결과가 나왔어요. <b>3. 순위대로 지급!</b>을 누르세요.';
+    else if (S.match && S.match.done) g = aw ? '🎁 시상까지 끝! <b>4. 추가 추첨</b>을 하거나 <b>기록 저장</b>으로 마무리하세요.' : '🏁 경기가 끝났어요. 시상하거나 <b>새 경기 시작</b>을 누르세요.';
+    else if (S.match && S.match.results && S.match.results.length) g = `▶ ${S.match.results.length}판 끝. <b>2. ${S.match.results.length + 1}판 시작</b>을 누르세요.`;
+    else g = `② ${S.total}명이 들어왔어요. 다 모이면 <b>2. 경기 진행</b>의 시작 버튼을 누르세요.`;
+    $('#guide').innerHTML = g;
+  }
   $('#giftNames').innerHTML = S.gifts.map(g => `<option value="${esc(g.name)}">`).join('');
   $('#pzWho').textContent = isSolo() ? '개인전은 그 순위의 사람이 바로 받아요.' : `${UNIT()} 대항은 그 순위 ${UNIT()} 안에서 받을 사람(개수만큼)을 무작위로 뽑아요.`;
   { const R = S.result, ok = R && S.phase !== 'battle';
@@ -1940,6 +2370,32 @@ async function applyScene(i, btn) {
     toast(`${x.ic} ${x.n}으로 맞췄어요. 아래 설정에서 이름을 더 고칠 수 있어요.`);
   } catch (e) { toast(errMsg(e)); }
   btn.disabled = false;
+}
+/* 출연진 고르기 */
+let draftCast = null, adminInfo = 0;
+function drawCast() {
+  const box = $('#castBox'); if (!box) return;
+  if (!draftCast) draftCast = JSON.parse(JSON.stringify(S.casting || {}));
+  const sel = (k, j, list, emo) => `<select data-ca="${esc(k)}" data-j="${j}"><option value="-1">자동</option>${list.map((n, i) => `<option value="${i}"${(draftCast[k] || [-1, -1])[j] === i ? ' selected' : ''}>${emo ? emo[i] + ' ' : ''}${n}</option>`).join('')}</select>`;
+  box.innerHTML = S.cohorts.length ? S.cohorts.map(c => `<div class="castr"><b style="color:${col(c.i)}">${esc(c.name)}</b>${sel(c.name, 0, ANIMAL_NAMES, ANIMAL_EMO)}${sel(c.name, 1, RIDER_NAMES)}</div>`).join('') : `<p class="note">${J(UNIT(), '을', '를')} 먼저 만들어 주세요.</p>`;
+}
+/* 기록 저장: 엑셀에서 바로 열리는 CSV, 인쇄 */
+async function exportData(kind) {
+  let d; try { d = await api('adminExport', pin); } catch (e) { const m = errMsg(e); return toast(/알 수 없는 요청/.test(m) ? 'Code.gs를 새로 붙여 넣고 새 버전으로 배포하면 저장할 수 있어요.' : m); }
+  const day = new Date().toISOString().slice(0, 10), fn = (d.title || '선물 썰매 레이스').replace(/[\\/:*?"<>|]/g, '');
+  const hm = t => t ? new Date(t).toLocaleString('ko-KR', { hour12: false }) : '';
+  const csv = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+  const save = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  if (kind === 'csvw') { save(`${fn}_당첨자_${day}.csv`, csv([['번호', '시각', '선물', '이름', d.unit || '팀']].concat(d.winners.map((w, i) => [i + 1, hm(w.at), w.gift, w.name, w.cohort])))); return toast(`당첨자 ${d.winners.length}명을 저장했어요.`); }
+  if (kind === 'csvp') { save(`${fn}_참가자_${day}.csv`, csv([['번호', '이름', d.unit || '팀', '입장 시각', '당첨 선물', '개인전 점수']].concat(d.people.map((p, i) => [i + 1, p.name, p.cohort, hm(p.at), p.won === '(불참)' ? '불참' : p.won, p.pts || ''])))); return toast(`참가자 ${d.people.length}명을 저장했어요.`); }
+  const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혔어요. 팝업을 허용해 주세요.');
+  const t = (d.teams || []).slice().sort((a, b) => b.total - a.total || b.wins - a.wins);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(d.title)} 결과</title><style>body{font:14px/1.5 "Pretendard Variable",sans-serif;padding:28px;color:#111}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 8px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f3f3f3}.m{color:#666}</style>
+    <h1>🎁 ${esc(d.title)}</h1><p class="m">${new Date().toLocaleString('ko-KR')} · 참가 ${d.people.length}명</p>
+    <h2>${esc(d.unit || '팀')}별 결과</h2><table><tr><th>순위</th><th>${esc(d.unit || '팀')}</th><th>인원</th><th>총점</th><th>판 우승</th></tr>${t.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.name)}</td><td>${x.present}</td><td>${x.total}</td><td>${x.wins || 0}</td></tr>`).join('')}</table>
+    <h2>당첨자 (${d.winners.length}명)</h2><table><tr><th>번호</th><th>선물</th><th>이름</th><th>${esc(d.unit || '팀')}</th><th>시각</th></tr>${d.winners.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.gift)}</td><td>${esc(x.name)}</td><td>${esc(x.cohort)}</td><td>${hm(x.at)}</td></tr>`).join('')}</table>
+    <script>setTimeout(()=>print(),400)<\/script>`);
+  w.document.close();
 }
 /* 참가자 관리 */
 let people = [], ppTotal = -1;
@@ -1996,6 +2452,8 @@ async function act(a, btn) {
   if (a === 'cadd') { const v = $('#cAdd').value.trim(); if (v && !draftC.includes(v)) { draftC.push(v); drawChips(); } $('#cAdd').value = ''; toast('추가했어요. 설정 저장을 눌러야 반영돼요.'); return; }
   if (a === 'pzadd') { const nx = draftP.length ? Math.max(...draftP.map(z => z.place)) + 1 : 1; draftP.push({ place: nx, gift: '', count: 1 }); drawPz(); const ins = $('#pzList').querySelectorAll('input[data-f=gift]'); ins[ins.length - 1].focus(); return; }
   if (a === 'ppload') { loadPeople(); return; }
+  if (a === 'csvw' || a === 'csvp' || a === 'print') return exportData(a);
+  if (a === 'castauto') { draftCast = {}; drawCast(); toast('출연진 저장을 눌러야 반영돼요.'); return; }
   if (a === 'cbulk') { $('#cBulk').hidden = !$('#cBulk').hidden; return; }
   if (a === 'crange') { const m = $('#cRange').value.match(/(\d+)\s*[~\-]\s*(\d+)\s*([^\s\d]*)/); if (!m) return toast('1~12기처럼 입력해 주세요.'); const s = +m[1], e = +m[2], suf = m[3] || UNIT(); if (e < s || e - s > 19) return toast('최대 20개까지 만들 수 있어요.'); draftC = []; for (let i = s; i <= e; i++) draftC.push(i + suf); drawChips(); toast('설정 저장을 눌러야 반영돼요.'); return; }
   if ((a === 'rall' || a === 'rwins') && !btn.classList.contains('armed')) {
@@ -2013,9 +2471,14 @@ async function act(a, btn) {
         await api('adminFormat', pin, ro, pts, ty);
         toast(`${ty === 'solo' ? '개인전' : UNIT() + ' 대항'} ${ro === 1 ? '단판' : ro + '판'}으로 새 경기를 시작해요.`);
       }
-      st = await api('adminBattle', pin, Number($('#secs').value));
+      st = await api('adminBattle', pin, Number($('#secs').value), $('#gm').value);
     }
     else if (a === 'finish') st = await api('adminFinish', pin);
+    else if (a === 'quizsave') { quizText = $('#quizT').value; st = await api('adminQuiz', pin, quizText); toast('문제를 저장했어요. 1번부터 나가요.'); }
+    else if (a === 'join') { st = await api('adminJoin', pin, S.joinOpen === false); toast(S.joinOpen === false ? '입장을 다시 열었어요.' : '입장을 마감했어요. 이미 들어온 사람만 다시 들어올 수 있어요.'); }
+    else if (a === 'shuffle') { if (!btn.classList.contains('armed2')) { btn.classList.add('armed2'); btn.textContent = '정말 섞기'; setTimeout(() => { btn.classList.remove('armed2'); btn.textContent = '랜덤으로 다시 나누기'; }, 3500); btn.disabled = false; return; } st = await api('adminShuffle', pin); btn.classList.remove('armed2'); btn.textContent = '랜덤으로 다시 나누기'; toast(`모두를 ${UNIT()}에 고르게 다시 나눴어요.`); loadPeople(); }
+    else if (a === 'cast') { st = await api('adminCast', pin, draftCast); toast('출연진을 저장했어요. 큰 화면에 곧 나타나요.'); }
+    else if (a === 'pin') { const v = $('#newPin').value.trim(); st = await api('adminPin', pin, v); pin = v; pinDefault = false; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} $('#newPin').value = ''; toast('진행 PIN을 바꿨어요. 잊지 않게 적어 두세요!'); }
     else if (a === 'fmt') { const pts = $('#fP').value.split(/[,\s]+/).map(Number).filter(n => n >= 0 && isFinite(n)); if (!pts.length) throw new Error('등수별 점수를 적어 주세요.'); st = await api('adminFormat', pin, Number($('#fR').value), pts, $('#fT').value); toast('새 경기를 준비했어요.'); }
     else if (a === 'lobby') st = await api('adminLobby', pin);
     else if (a === 'draw') st = await api('adminDraw', pin, $('#gsel').value, $('#dmode').value);
@@ -2035,7 +2498,7 @@ async function act(a, btn) {
       toast('설정을 저장했어요.');
     }
     apply(st);
-    if (a === 'save') fillCfg();
+    if (a === 'save') { fillCfg(); draftCast = null; drawCast(); }
     if (a === 'fmt') fillFmt();
     if (a === 'pzsave' || a === 'award') { fillPz(); $('#cG').value = S.gifts.map(g => `${g.name} / ${g.qty}`).join('\n'); }
     if (a === 'rall') { lastDraw = ''; lastAward = ''; }
@@ -2049,7 +2512,7 @@ function playDraw(d) {
   const fx = $('#fx'), pool = d.pool && d.pool.length ? d.pool : [[d.name, d.cohort]];
   const mine = me && me.name === d.name && me.cohort === d.cohort;
   fx.hidden = false; fx.classList.remove('done'); $('#conf').innerHTML = '';
-  $('#fxG').textContent = d.gift + ' 추첨'; $('#fxM').textContent = '';
+  $('#fxG').textContent = d.gift + ' 추첨'; $('#fxM').textContent = ''; Sound.play('drum');
   const dur = 4200; let i = 0; const id = d.id;
   const step = () => {
     if (lastDraw !== id) return;
@@ -2057,7 +2520,7 @@ function playDraw(d) {
     if (t < 0) { $('#fxN').textContent = '두구두구…'; $('#fxC').textContent = ''; return setTimeout(step, 120); }
     if (t >= dur) {
       $('#fxN').textContent = d.name; $('#fxC').textContent = d.cohort; colorC(d.cohort);
-      fx.classList.add('done'); $('#fxM').textContent = mine ? '내가 당첨됐어요!' : '축하합니다!'; confetti(); return;
+      fx.classList.add('done'); $('#fxM').textContent = mine ? '내가 당첨됐어요!' : '축하합니다!'; confetti(); Sound.play('win'); if (mine) vib([100, 50, 100, 50, 300]); return;
     }
     const p = pool[i++ % pool.length]; $('#fxN').textContent = p[0]; $('#fxC').textContent = p[1]; colorC(p[1]);
     const k = t / dur; setTimeout(step, 50 + k * k * 420);
@@ -2071,8 +2534,10 @@ const giftsAt = n => (S.prizes || []).filter(z => z.place === n).map(z => z.gift
 const maxPrize = () => Math.max(0, ...(S.prizes || []).map(z => z.place));
 let vicT = 0;
 function closeVic() { $('#vic').hidden = true; clearTimeout(vicT); }
+let vicShot = ['', ''];
 function showVic(html, lose, ms) {
-  const v = $('#vic'); $('#vin').innerHTML = html + '<button class="vx" id="vx">닫기</button>';
+  const v = $('#vic'); $('#vin').innerHTML = html + `<div class="vbtns">${Arena && lose !== true ? '<button class="vx" id="vshot">📸 사진 저장</button>' : ''}<button class="vx" id="vx">닫기</button></div>`;
+  if (lose !== true) { Sound.play('win'); vib([80, 60, 200]); }
   v.classList.remove('silver', 'bronze'); v.classList.toggle('lose', lose === true); if (lose === 'silver' || lose === 'bronze') v.classList.add(lose); v.hidden = false; $('#vconf').innerHTML = '';
   if (lose !== true && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const cs = ['#e0313f', '#1f6feb', '#2b9348', '#fff', '#8e44ad', '#f08c00'];
@@ -2083,6 +2548,7 @@ function showVic(html, lose, ms) {
 function victory(R) {
   if (!S || mode === 'admin') return;
   const multi = R.of > 1, fin = !!(R.final && multi), solo = !!R.solo, last = fin || !multi;
+  vicShot = [(fin ? R.champion : R.winner) ? `${fin ? '최종 우승' : '우승'} ${fin ? R.champion : R.winner}` : '경기 결과', fin ? `${R.of}판 총점` : multi ? `${R.no}판` : MODES[R.mode || 'tap'].n];
   const until = S.award && S.award.startAt ? Math.max(4000, S.award.startAt - now() - 300) : 9000;
   const ms = Math.min(last ? 10000 : 7000, until);
   const tone = n => n === 2 ? 'silver' : n === 3 ? 'bronze' : false;
@@ -2090,7 +2556,7 @@ function victory(R) {
   const order = (fin ? R.standings : R.ranking) || [];
   const placeOf = (x, i) => fin ? i + 1 : x.place;
   const nameOf = x => solo ? nmOf(x) : x.name;
-  const scoreOf = x => fin ? `총 ${x.total}점` : solo ? `${x.taps}탭` : `1인당 ${x.avg}탭`;
+  const scoreOf = x => fin ? `총 ${x.total}점` : solo ? `${x.taps}${PU(R)}` : `1인당 ${x.avg}${PU(R)}`;
   if (mode === 'screen') {
     if (!last) return;
     const top = order.map((x, i) => ({ x, n: placeOf(x, i) })).filter(o => o.n <= Math.max(1, maxPrize()));
@@ -2171,12 +2637,13 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('button'
 $('#go').addEventListener('click', async () => {
   const name = $('#nm').value.trim();
   if (!name) return toast('이름을 입력해 주세요.');
-  if (!pickC && !(S && S.format && S.format.type === 'solo')) return toast(`우리 ${J(UNIT(), '을', '를')} 골라 주세요.`);
+  if (!pickC && !(S && S.format && S.format.type === 'solo') && !(S && S.autoTeam)) return toast(`우리 ${J(UNIT(), '을', '를')} 골라 주세요.`);
   $('#go').disabled = true;
   try {
     const st = await api('join', name, pickC);
     me = { id: st.myId, name: st.me.name, cohort: st.me.cohort, won: st.me.won };
-    store.set('gift.me', JSON.stringify(me)); apply(st, true); toast(`${me.cohort} ${me.name} 님, 환영해요!`);
+    store.set('gift.me', JSON.stringify(me)); apply(st, true); vib(40);
+    toast(S.autoTeam && me.cohort ? `${me.name} 님은 ${me.cohort}! 함께 힘내요 🎉` : `${me.cohort} ${me.name} 님, 환영해요!`);
   } catch (e) { toast(errMsg(e)); }
   $('#go').disabled = false;
 });
@@ -2186,7 +2653,9 @@ $('#tap').addEventListener('pointerdown', e => {
   e.preventDefault();
   const r = S && S.round, t = now();
   if (!r || t < r.startAt || t > r.endAt) return;
-  myTaps++; $('#tapN').textContent = myTaps;
+  if (MD(r) === 'shake' && shakeLive) { toast('폰을 흔들어 주세요! 📳'); return; }
+  if (MD(r) !== 'tap' && MD(r) !== 'shake') return;
+  myTaps++; $('#tapN').textContent = myTaps; vib(8);
   const b = $('#tap'); b.classList.add('hit'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('hit'), 70);
 });
 $('#admin').addEventListener('click', async e => {
@@ -2195,7 +2664,7 @@ $('#admin').addEventListener('click', async e => {
   if (b.dataset.x !== undefined) { draftC.splice(+b.dataset.x, 1); drawChips(); toast('삭제했어요. 설정 저장을 눌러야 반영돼요.'); return; }
   if (b.id === 'pinGo') {
     const v = $('#pin').value.trim();
-    try { apply(await api('adminCheck', v)); pin = v; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} render(); }
+    try { const st = await api('adminCheck', v); pinDefault = !!st.pinDefault; quizText = st.quizText || ''; apply(st); pin = v; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} render(); }
     catch (x) { toast(errMsg(x)); }
     return;
   }
@@ -2206,13 +2675,53 @@ $('#admin').addEventListener('click', async e => {
 $('#admin').addEventListener('input', e => { const i = e.target.dataset.pz; if (i === undefined || !draftP[i]) return; if (e.target.dataset.f === 'gift') draftP[i].gift = e.target.value; else draftP[i].count = Math.max(1, Math.min(50, Math.floor(Number(e.target.value)) || 1)); });
 $('#admin').addEventListener('change', e => { if (e.target.id === 'autoAw' && pin) api('adminPrizes', pin, draftP.filter(z => z.gift.trim()), e.target.checked).then(st => { apply(st); toast(e.target.checked ? '최종 결과 때 자동 지급해요.' : '자동 지급을 껐어요.'); }).catch(x => toast(errMsg(x))); });
 $('#admin').addEventListener('change', e => { if (e.target.id === 'fT' || e.target.id === 'fR') renderAdmin(); if (e.target.id === 'ppC') drawPeople(); });
-$('#admin').addEventListener('input', e => { if (e.target.id === 'ppQ') drawPeople(); });
+$('#admin').addEventListener('input', e => { if (e.target.id === 'ppQ') drawPeople(); if (e.target.id === 'quizT') renderAdmin(); });
+$('#admin').addEventListener('change', async e => {
+  if (e.target.id === 'gm') { store.set('gift.gm', e.target.value); renderAdmin(); }
+  if (e.target.id === 'autoT') { try { apply(await api('adminAuto', pin, e.target.checked)); toast(e.target.checked ? `이제 들어오는 사람은 ${UNIT()}가 자동으로 정해져요.` : `참가자가 ${J(UNIT(), '을', '를')} 직접 골라요.`); } catch (x) { toast(errMsg(x)); e.target.checked = !e.target.checked; } }
+  if (e.target.dataset.ca) { const k = e.target.dataset.ca, j = +e.target.dataset.j; draftCast[k] = draftCast[k] || [-1, -1]; draftCast[k][j] = +e.target.value; }
+});
 $('#admin').addEventListener('keydown', e => { if (e.target.id === 'pin' && e.key === 'Enter') $('#pinGo').click(); });
 $('#fxX').addEventListener('click', () => { $('#fx').hidden = true; });
-$('#vic').addEventListener('click', e => { if (e.target.id === 'vx') closeVic(); });
+$('#vic').addEventListener('click', e => { if (e.target.id === 'vx') closeVic(); if (e.target.id === 'vshot') saveShot(vicShot[0], vicShot[1]); });
+
+$('#stage').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ox && S && S.round && me) {
+    const r = S.round; if (answered.startsWith(r.id)) return;
+    answered = r.id + b.dataset.ox; vib(30); renderStage();
+    try { apply(await api('answer', me.id, r.id, b.dataset.ox), true); } catch (x) { toast(errMsg(x)); answered = ''; renderStage(); }
+  }
+  if (b.id === 'stopB' && S && S.round && me) {
+    const r = S.round, sec = (now() - r.startAt) / 1000, pts = Math.max(0, Math.round(100 - Math.abs(sec - r.target) * 50));
+    timingDone = { id: r.id, sec, pts }; myTaps = pts; vib(pts >= 90 ? [60, 40, 120] : 30); renderStage(); tick();
+  }
+  if (b.id === 'shakeP') { try { const ok = await DeviceMotionEvent.requestPermission(); if (ok === 'granted') { enableShake(); toast('흔들기를 켰어요!'); renderStage(); } else toast('흔들기가 허용되지 않았어요. 버튼을 눌러도 돼요.'); } catch (x) { toast(errMsg(x)); } }
+  if (b.id === 'sfxB') { Sound.set(!Sound.on); render(); }
+  if (b.id === 'bgmB') { Sound.bgm(!Sound.bgmOn); render(); }
+  if (b.id === 'view3d') { use3D = !use3D; store.set('gift.3d', use3D ? '1' : '0'); render(); }
+});
+if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission !== 'function') enableShake();
+$('#rxBar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-rx]'); if (!b || !me) return;
+  const t = Date.now(); if (t - (b.parentNode.t || 0) < 900) return; b.parentNode.t = t;
+  floatRx(b.dataset.rx, -1, ''); vib(10); api('react', me.id, b.dataset.rx).catch(() => {});
+});
+$('#mkMine').addEventListener('click', () => { $('#mine').hidden = false; });
+$('#mineX').addEventListener('click', () => { $('#mine').hidden = true; });
+$('#mineU').addEventListener('input', () => {
+  const u = $('#mineU').value.trim(), ok = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+  $('#mineOut').hidden = !ok; if (!ok) return;
+  const link = location.origin + location.pathname + '?api=' + encodeURIComponent(u);
+  $('#mineL').textContent = link; $('#mineO').href = link;
+  $('#mineQ').innerHTML = ''; if (window.QRCode) new QRCode($('#mineQ'), { text: link, width: 220, height: 220 });
+});
+$('#mineC').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#mineL').textContent); toast('주소를 복사했어요.'); } catch (e) { toast('주소를 길게 눌러 복사해 주세요.'); } });
 
 (function loopPoll() {
-  const ms = mode === 'screen' ? 2000 : inBattle() ? 2400 : 3200;
+  // 사람이 많을수록 조금씩 천천히 물어봐서 서버(구글) 한도를 넘지 않게
+  const n = S ? S.total : 0, f = n > 150 ? 2.2 : n > 80 ? 1.7 : n > 40 ? 1.3 : 1;
+  const ms = mode === 'screen' ? 2000 : (inBattle() ? 2400 : 3200) * f;
   setTimeout(() => { tick().finally(loopPoll); }, ms);
 })();
 setInterval(() => { frame(); if (S && S.round && S.round.id === tapRound) $('#tapN').textContent = myTaps; }, 200);

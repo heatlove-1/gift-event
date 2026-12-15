@@ -4,13 +4,16 @@
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '선물 썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0' };
+const BAD_NAMES = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새', '새끼', '좆', '존나', '지랄', '꺼져', '닥쳐', '미친', 'fuck', 'shit', 'bitch', '섹스', 'sex'];
+const REACTS = ['👏', '🔥', '🎉', '😂', '💖', '👍'];
+const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 많을 때 서버 부담을 줄임)
 
 /* ---------- 바깥(GitHub Pages) 화면이 부르는 창구 ----------
  * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
  * 그래서 휴대폰에 구글 계정이 여러 개 로그인돼 있어도 "파일을 열 수 없습니다"가 뜨지 않아요.
  * 배포: 실행 사용자 = 나, 액세스 권한 = 모든 사용자 (코드를 바꾸면 '새 버전'으로 다시 배포) */
-const API = { getState, join, tap, adminCheck, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 function api_(fn, args) {
   let out;
   try {
@@ -99,10 +102,12 @@ function build_() {
   const m = {};
   cohorts.forEach((c, i) => { m[c] = { name: c, i: i, present: 0, taps: 0, wins: tro[c] || 0 }; });
   const P = rows_(SH.P), p = {}, ppl = [];
+  const cs = scoreGet_(round, P.map(r => String(r[0])).filter(Boolean));
   P.forEach((r, k) => {
     const id = String(r[0]);
     if (!id) return;
-    const key = 'p' + (k + 2), taps = round && String(r[4]) === round.id ? Number(r[5]) || 0 : 0;
+    const key = 'k' + id, sheetT = round && String(r[4]) === round.id ? Number(r[5]) || 0 : 0;
+    const taps = round ? Math.max(sheetT, cs[id] || 0) : 0;
     p[id] = [String(r[1]), String(r[2]), String(r[6] || ''), k + 2, key];
     ppl.push({ key: key, name: String(r[1]), cohort: String(r[2]), taps: taps });
     const c = m[String(r[2])];
@@ -118,6 +123,12 @@ function build_() {
   return {
     title: st.title || DEF.title,
     unit: st.unit || DEF.unit,
+    joinOpen: st.joinOpen !== '0',
+    autoTeam: st.autoTeam === '1',
+    casting: jp_(st.casting, {}),
+    quizN: quizList_(st).length,
+    quizNo: Number(st.quizNo) || 0,
+    rx: reactsGet_(),
     phase: st.phase || 'lobby',
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
@@ -146,7 +157,7 @@ function state_() {
   const c = CacheService.getScriptCache(), h = c.get('st');
   if (h) return JSON.parse(h);
   const s = build_();
-  try { c.put('st', JSON.stringify(s), 2); } catch (e) {}
+  try { c.put('st', JSON.stringify(s), CACHE_S); } catch (e) {}
   return s;
 }
 function out_(s, pid) {
@@ -156,6 +167,12 @@ function out_(s, pid) {
   o.now = Date.now();
   const rk = me ? s._rank[me[4]] : null;
   o.me = me ? { name: me[0], cohort: me[1], won: me[2], key: me[4], rank: rk ? rk[0] : 0, taps: rk ? rk[1] : 0 } : null;
+  // OX 퀴즈 중에는 점수를 감춤(점수가 오르는 걸 보고 정답을 알 수 있어서)
+  if (o.phase === 'battle' && o.round && o.round.mode === 'quiz') {
+    o.cohorts = o.cohorts.map(c => Object.assign({}, c, { taps: 0, avg: 0 }));
+    o.indiv = [];
+    if (o.me) { o.me.rank = 0; o.me.taps = 0; }
+  }
   return o;
 }
 
@@ -167,13 +184,22 @@ function getState(pid) {
 }
 
 function join(name, cohort) {
-  name = clean_(name, 20); cohort = String(cohort || '');
+  name = clean_(name, 12); cohort = String(cohort || '');
   if (!name) throw new Error('이름을 입력해 주세요.');
+  const low = name.toLowerCase().replace(/\s/g, '');
+  if (BAD_NAMES.some(w => low.indexOf(w) >= 0)) throw new Error('그 이름은 쓸 수 없어요. 다른 이름으로 들어와 주세요.');
   return locked_(() => {
     const s = build_();
-    const solo = s.format.type === 'solo';
-    if (!(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('팀을 골라 주세요.');
-    let id = Object.keys(s._p).find(k => s._p[k][0] === name && s._p[k][1] === cohort);
+    const solo = s.format.type === 'solo', auto = s.autoTeam && !solo;
+    let id = auto ? Object.keys(s._p).find(k => s._p[k][0] === name) : Object.keys(s._p).find(k => s._p[k][0] === name && s._p[k][1] === cohort);
+    if (!id && !s.joinOpen) throw new Error('지금은 입장이 마감됐어요. 진행자에게 말해 주세요.');
+    if (!id && auto) {   // 자동 배정: 사람이 가장 적은 팀으로
+      const min = Math.min.apply(null, s.cohorts.map(c => c.present));
+      const pick = shuffle_(s.cohorts.filter(c => c.present === min))[0];
+      if (!pick) throw new Error('진행자가 아직 팀을 만들지 않았어요.');
+      cohort = pick.name;
+    }
+    if (!id && !(solo && !cohort) && !s.cohorts.some(c => c.name === cohort)) throw new Error('팀을 골라 주세요.');
     if (!id) {
       id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
       sh_(SH.P).appendRow([id, name, cohort, new Date(), '', 0, '']);
@@ -192,13 +218,73 @@ function tap(pid, rid, n) {
   if (me && s.phase === 'battle' && r && r.id === rid) {
     const t = Date.now();
     if (t <= r.endAt + 4000) {
-      const lim = Math.max(0, Math.floor((Math.min(t, r.endAt) - r.startAt) / 1000 * 15)) + 10;
-      n = Math.max(0, Math.min(Math.floor(Number(n) || 0), lim));
-      sh_(SH.P).getRange(me[3], 5, 1, 2).setValues([[rid, n]]);
+      const mode = r.mode || 'tap', c = CacheService.getScriptCache(), k = SC_(rid) + pid;
+      if (mode === 'timing') {   // 한 번만 받음(0~100점)
+        if (c.get(k) == null) c.put(k, String(Math.max(0, Math.min(100, Math.floor(Number(n) || 0)))), 21600);
+      } else if (mode !== 'quiz') {
+        const lim = Math.max(0, Math.floor((Math.min(t, r.endAt) - r.startAt) / 1000 * 15)) + 10;
+        n = Math.max(0, Math.min(Math.floor(Number(n) || 0), lim));
+        c.put(k, String(n), 21600);   // 시트 대신 캐시에 모았다가 판이 끝날 때 한 번에 저장
+      }
     }
   }
   if (autoFinish_(s)) return out_(build_(), pid);
   return out_(s, pid);
+}
+
+/* ---------- 점수 캐시 · 퀴즈 · 응원 이모지 ---------- */
+function SC_(rid) { return 'sc_' + rid + '_'; }
+function scoreGet_(round, ids) {
+  if (!round || !ids.length) return {};
+  const c = CacheService.getScriptCache(), pre = SC_(round.id), out = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const got = c.getAll(ids.slice(i, i + 100).map(id => pre + id)) || {};
+    Object.keys(got).forEach(k => { out[k.slice(pre.length)] = Number(got[k]) || 0; });
+  }
+  return out;
+}
+/** 판이 끝나면 캐시에 모은 점수를 시트(라운드·탭수 칸)에 한 번에 저장 */
+function flushScores_(round) {
+  const P = sh_(SH.P), R = rows_(SH.P);
+  if (!R.length || !round) return;
+  const cs = scoreGet_(round, R.map(r => String(r[0])));
+  const vals = R.map(r => { const id = String(r[0]), v = cs[id]; return v != null ? [round.id, v] : [r[4], r[5]]; });
+  P.getRange(2, 5, vals.length, 2).setValues(vals);
+}
+function quizList_(st) {
+  return String(st.quiz || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)[\s/|,]+(O|X|o|x|○|×|맞음|틀림)\s*$/);
+    return m ? { q: m[1].trim(), a: /^(O|o|○|맞음)$/.test(m[2]) ? 'O' : 'X' } : null;
+  }).filter(Boolean);
+}
+/** OX 퀴즈 답: 맞히면 100점 + 빨리 낼수록 최대 50점 */
+function answer(pid, rid, choice) {
+  const s = state_(), r = s.round, me = s._p[pid];
+  if (me && s.phase === 'battle' && r && r.id === rid && r.mode === 'quiz') {
+    const t = Date.now(), c = CacheService.getScriptCache(), k = SC_(rid) + pid;
+    if (t >= r.startAt - 500 && t <= r.endAt + 1500 && c.get('ch_' + rid + '_' + pid) == null) {
+      choice = choice === 'O' ? 'O' : 'X';
+      const ans = String(c.get('qa_' + rid) || settings_().quizAns || '');
+      const sc = choice === ans ? 100 + Math.max(0, Math.round(50 * (1 - (Math.min(t, r.endAt) - r.startAt) / (r.secs * 1000)))) : 0;
+      c.put('ch_' + rid + '_' + pid, choice, 21600);
+      c.put(k, String(sc), 21600);
+    }
+  }
+  return out_(s, pid);
+}
+function reactsGet_() {
+  const now = Date.now();
+  return (jp_(CacheService.getScriptCache().get('rx'), []) || []).filter(x => now - x[0] < 8000);
+}
+/** 응원 이모지 날리기(1초에 한 번) */
+function react(pid, emo) {
+  const c = CacheService.getScriptCache();
+  if (REACTS.indexOf(emo) < 0 || !pid || c.get('rl_' + pid)) return { ok: true };
+  c.put('rl_' + pid, '1', 1);
+  const s = state_(), me = s._p[pid], ci = me ? s.cohorts.findIndex(x => x.name === me[1]) : -1;
+  const list = reactsGet_(); list.push([Date.now(), emo, ci, me ? me[0] : '']);
+  c.put('rx', JSON.stringify(list.slice(-50)), 30);
+  return { ok: true };
 }
 
 /* ---------- 진행자 ---------- */
@@ -207,7 +293,59 @@ function auth_(pin) {
 }
 function done_() { SpreadsheetApp.flush(); clear_(); return out_(build_(), ''); }
 
-function adminCheck(pin) { auth_(pin); return out_(build_(), ''); }
+function adminCheck(pin) { auth_(pin); const o = out_(build_(), ''); const st = settings_(); o.quizText = st.quiz || ''; o.pinDefault = String(st.pin || DEF.pin) === '1234'; return o; }
+/** 진행 PIN 바꾸기 */
+function adminPin(pin, next) {
+  auth_(pin);
+  next = String(next || '').trim();
+  if (!/^[0-9A-Za-z]{4,12}$/.test(next)) throw new Error('PIN은 숫자·영문 4~12자로 정해 주세요.');
+  put_({ pin: next }); return done_();
+}
+/** 입장 열기/마감 */
+function adminJoin(pin, open) { auth_(pin); put_({ joinOpen: open ? '1' : '0' }); return done_(); }
+/** 팀 자동 배정 켜기/끄기 */
+function adminAuto(pin, on) { auth_(pin); put_({ autoTeam: on ? '1' : '0' }); return done_(); }
+/** 모든 참가자를 팀에 고르게 무작위로 다시 나누기 */
+function adminShuffle(pin) {
+  auth_(pin);
+  return locked_(() => {
+    const s = build_(), names = s.cohorts.map(c => c.name);
+    if (!names.length) throw new Error('팀을 먼저 만들어 주세요.');
+    const R = rows_(SH.P); if (!R.length) throw new Error('아직 들어온 사람이 없어요.');
+    const order = shuffle_(R.map((r, i) => i)), col = R.map(r => [String(r[2])]);
+    const start = Math.floor(Math.random() * names.length);
+    order.forEach((i, k) => { col[i] = [names[(start + k) % names.length]]; });
+    sh_(SH.P).getRange(2, 3, col.length, 1).setValues(col);
+    return done_();
+  });
+}
+/** 결과 내보내기: 참가자(점수·당첨)와 당첨 기록 전체 */
+function adminExport(pin) {
+  auth_(pin);
+  const s = build_();
+  const tot = (s.match && s.match.totals) || {};
+  return {
+    title: s.title, unit: s.unit,
+    people: rows_(SH.P).filter(r => String(r[0])).map(r => ({ name: String(r[1]), cohort: String(r[2]), at: r[3] instanceof Date ? r[3].getTime() : 0, won: String(r[6] || ''), pts: tot['k' + r[0]] || 0 })),
+    winners: rows_(SH.W).map(w => ({ at: w[0] instanceof Date ? w[0].getTime() : 0, gift: String(w[1]), name: String(w[2]), cohort: String(w[3]) })),
+    teams: s.cohorts.map(c => ({ name: c.name, present: c.present, total: tot[c.name] || 0, wins: c.wins })),
+    match: s.match
+  };
+}
+/** 팀별 출연진(동물·탑승자) 고르기: { 팀이름: [동물번호, 사람번호] } */
+function adminCast(pin, map) {
+  auth_(pin);
+  const o = {};
+  Object.keys(map || {}).slice(0, 30).forEach(k => { const v = map[k]; if (Array.isArray(v)) o[clean_(k, 12)] = [Math.max(-1, Math.min(99, Math.floor(v[0]))), Math.max(-1, Math.min(99, Math.floor(v[1])))]; });
+  put_({ casting: o }); return done_();
+}
+/** OX 퀴즈 문제 저장: 한 줄에 '문제 / O' */
+function adminQuiz(pin, text) {
+  auth_(pin);
+  text = String(text || '').slice(0, 20000);
+  put_({ quiz: text, quizNo: '0' });
+  const o = done_(); o.quizText = text; return o;
+}
 
 function adminSave(pin, cfg) {
   auth_(pin);
@@ -247,16 +385,26 @@ function adminNewMatch(pin) {
   return done_();
 }
 
-function adminBattle(pin, secs) {
+function adminBattle(pin, secs, mode) {
   auth_(pin);
   return locked_(() => {
+    mode = ['tap', 'shake', 'timing', 'quiz'].indexOf(mode) >= 0 ? mode : 'tap';
     secs = Math.max(5, Math.min(120, Math.floor(Number(secs)) || 20));
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.done) m = newMatch_(fmt_(st));
-    const t = Date.now();
-    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team' };
-    put_({ phase: 'battle', round: round, result: '', draw: '', match: m });
+    const t = Date.now(), extra = {};
+    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
+    if (mode === 'timing') { round.target = Math.max(3, Math.min(secs - 1, Math.round(secs * .6))); round.endAt = round.startAt + (round.target + 4) * 1000; round.secs = round.target + 4; }
+    if (mode === 'quiz') {
+      const L = quizList_(st), no = Number(st.quizNo) || 0;
+      if (!L.length) throw new Error('OX 퀴즈 문제를 먼저 적어 주세요.');
+      const q = L[no % L.length];
+      round.q = q.q; round.qNo = no % L.length + 1; round.qOf = L.length;
+      extra.quizAns = q.a; extra.quizNo = String(no + 1);
+      CacheService.getScriptCache().put('qa_' + round.id, q.a, 21600);
+    }
+    put_(Object.assign({ phase: 'battle', round: round, result: '', draw: '', match: m }, extra));
     return done_();
   });
 }
@@ -285,10 +433,12 @@ function finish_() {
   {
     const s = build_();
     if (s.phase !== 'battle' || !s.round) throw new Error('진행 중인 응원 배틀이 없어요.');
+    try { flushScores_(s.round); } catch (e) {}
+    const quiz = s.round.mode === 'quiz' ? quizStat_(s) : null;
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.id !== s.round.matchId) m = newMatch_(fmt_(st));
-    if ((m.type || 'team') === 'solo') { finishSolo_(s, m); afterFinish_(); return; }
+    if ((m.type || 'team') === 'solo') { finishSolo_(s, m, quiz); afterFinish_(); return; }
     const ranking = s.cohorts.filter(c => c.present)
       .map(c => ({ name: c.name, avg: c.avg, taps: c.taps, present: c.present }))
       .sort((a, b) => b.avg - a.avg || b.taps - a.taps);
@@ -311,7 +461,7 @@ function finish_() {
     const final = m.results.length >= m.rounds;
     if (final) { m.done = true; m.winner = standings.length && standings[0].total > 0 ? standings[0].name : ''; }
     put_({ phase: 'result', match: m, trophies: tro,
-      result: { roundId: s.round.id, at: Date.now(), no: m.results.length, of: m.rounds, winner: winner, ranking: ranking, standings: standings, final: final, champion: final ? m.winner : '',
+      result: { roundId: s.round.id, mode: s.round.mode || 'tap', quiz: quiz, at: Date.now(), no: m.results.length, of: m.rounds, winner: winner, ranking: ranking, standings: standings, final: final, champion: final ? m.winner : '',
         members: members_(s, final && m.rounds > 1 ? m.winner : winner) } });
     afterFinish_();
   }
@@ -331,7 +481,13 @@ function afterFinish_() {
 }
 
 /** 개인전 결과: 개인별 탭 수 순위로 점수를 줍니다. */
-function finishSolo_(s, m) {
+function quizStat_(s) {
+  const st = settings_(), c = CacheService.getScriptCache(), ids = Object.keys(s._p), pre = 'ch_' + s.round.id + '_';
+  let o = 0, x = 0;
+  for (let i = 0; i < ids.length; i += 100) { const g = c.getAll(ids.slice(i, i + 100).map(id => pre + id)) || {}; Object.keys(g).forEach(k => { if (g[k] === 'O') o++; else x++; }); }
+  return { q: s.round.q, ans: st.quizAns || '', o: o, x: x, right: st.quizAns === 'O' ? o : x };
+}
+function finishSolo_(s, m, quiz) {
   m.names = m.names || {};
   const list = s._ppl.filter(x => x.taps > 0).map(x => ({ key: x.key, name: x.name, cohort: x.cohort, taps: x.taps }));
   list.forEach((x, i) => {
@@ -353,7 +509,7 @@ function finishSolo_(s, m) {
   else if (final) m.done = true;
   const nm = x => x ? x.name + (x.cohort ? ' (' + x.cohort + ')' : '') : '';
   put_({ phase: 'result', match: m,
-    result: { solo: true, roundId: s.round.id, at: Date.now(), no: m.results.length, of: m.rounds, winner: nm(top), winnerKey: top ? top.key : '',
+    result: { solo: true, roundId: s.round.id, mode: s.round.mode || 'tap', quiz: quiz || null, at: Date.now(), no: m.results.length, of: m.rounds, winner: nm(top), winnerKey: top ? top.key : '',
       ranking: list.slice(0, 10), total: list.length, standings: standings.slice(0, 10), final: final,
       champion: final && standings.length ? nm(standings[0]) : '', championKey: final && standings.length ? standings[0].key : '' } });
 }
@@ -519,7 +675,7 @@ function adminReset(pin, what) {
   return locked_(() => {
     if (what === 'all') {
       [SH.P, SH.W].forEach(n => { const s = sh_(n); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
-      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '' });
+      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0' });
     } else {
       put_({ trophies: {}, result: '', match: '', phase: 'lobby', round: '' });
     }
