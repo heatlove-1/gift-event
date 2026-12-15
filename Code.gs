@@ -226,7 +226,11 @@ function tap(pid, rid, n) {
       if (mode === 'timing') {   // 한 번만 받음(0~100점)
         if (c.get(k) == null) c.put(k, String(Math.max(0, Math.min(100, Math.floor(Number(n) || 0)))), 21600);
       } else if (mode !== 'quiz') {
-        const lim = Math.max(0, Math.floor((Math.min(t, r.endAt) - r.startAt) / 1000 * 15)) + 10;
+        // 1초에 얻을 수 있는 최대 점수(넘으면 잘라냄) — 미니게임은 폰에서 판정하고 점수만 보냄
+        const RATE = { tap: 15, shake: 15, rhythm: 40, mole: 60, catch: 60, gauge: 90 }, CAP = { gauge: 500 };
+        const el = Math.max(0, (Math.min(t, r.endAt) - r.startAt) / 1000);
+        let lim = Math.floor(el * (RATE[mode] || 15)) + (mode === 'gauge' ? 100 : 10);
+        if (CAP[mode]) lim = Math.min(lim, CAP[mode]);
         n = Math.max(0, Math.min(Math.floor(Number(n) || 0), lim));
         c.put(k, String(n), 21600);   // 시트 대신 캐시에 모았다가 판이 끝날 때 한 번에 저장
       }
@@ -394,8 +398,10 @@ function adminNewMatch(pin) {
 function adminBattle(pin, secs, mode) {
   auth_(pin);
   return locked_(() => {
-    mode = ['tap', 'shake', 'timing', 'quiz'].indexOf(mode) >= 0 ? mode : 'tap';
+    mode = ['tap', 'rhythm', 'mole', 'gauge', 'catch', 'quiz'].indexOf(mode) >= 0 ? mode : 'tap';
     secs = Math.max(5, Math.min(120, Math.floor(Number(secs)) || 20));
+    if (mode === 'gauge') secs = Math.max(secs, 15);    // 다섯 번 멈출 시간
+    if (mode === 'rhythm') secs = Math.max(secs, 15);   // 노래 한 소절은 들어야 재미있음
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.done) m = newMatch_(fmt_(st));
