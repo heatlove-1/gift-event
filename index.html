@@ -2466,7 +2466,7 @@ const Arena = (() => {
       if (castRound !== kind) { castRound = kind; saidIntro = false; lastVals = {}; usedLines = {}; nextSay = battle.s + 2600; }
       solo_ = sleds.length && sleds[0].solo;
       commentary(srv, battle);
-      if (!said.go && srv >= battle.s && srv < battle.s + 1500) { said.go = 1; callout('출발!', '#2b9348'); say(pick(['출발했습니다! 모두 버튼을 마구 누르세요!', '경기 시작! 썰매들이 일제히 튀어 나갑니다!', '탕! 출발! 눈보라를 가르며 달려갑니다!'])); nextSay = srv + 3500; }
+      if (!said.go && srv >= battle.s && srv < battle.s + 1500) { said.go = 1; callout('출발!', '#2b9348'); say(({ rhythm: '음악 시작! 음표에 맞춰 톡톡! 콤보를 이어 가세요!', mole: '두더지가 나타났습니다! 폭탄은 조심하세요!', gauge: '게이지 도전 시작! 초록 칸을 노리세요!', catch: '선물이 쏟아집니다! 석탄은 피하세요!', quiz: '문제 나갑니다! 오일까요, 엑스일까요?' })[S && S.round ? MD(S.round) : ''] || pick(['출발했습니다! 모두 버튼을 마구 누르세요!', '경기 시작! 썰매들이 일제히 튀어 나갑니다!', '탕! 출발! 눈보라를 가르며 달려갑니다!'])); nextSay = srv + 3500; }
       if (!said.half && srv >= (battle.s + battle.e) / 2 && srv < battle.e) { said.half = 1; const l = sleds.find(s => s.lead); if (l) callout(`반환점! 선두는 ${l.name}`, l.color); }
       if (!said.last && srv >= battle.e - 5000 && srv < battle.e) { said.last = 1; callout('마지막 5초!'); }
       if (!said.end && srv >= battle.e && srv < battle.e + 2000) { said.end = 1; callout('그만! 결과 집계 중', '#1c1215'); say(`경기 종료! 과연 우승은 어느 ${UNIT()}일까요? 결과를 집계합니다!`); }
