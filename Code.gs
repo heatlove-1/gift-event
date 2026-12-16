@@ -102,16 +102,21 @@ function build_() {
   const m = {};
   cohorts.forEach((c, i) => { m[c] = { name: c, i: i, present: 0, taps: 0, wins: tro[c] || 0 }; });
   const P = rows_(SH.P), p = {}, ppl = [];
-  const cs = scoreGet_(round, P.map(r => String(r[0])).filter(Boolean));
+  const ids = P.map(r => String(r[0])).filter(Boolean), cs = scoreGet_(round, ids), seen = seenGet_(ids), now = Date.now();
+  let online = 0;
   P.forEach((r, k) => {
     const id = String(r[0]);
     if (!id) return;
     const key = 'k' + id, sheetT = round && String(r[4]) === round.id ? Number(r[5]) || 0 : 0;
     const taps = round ? Math.max(sheetT, cs[id] || 0) : 0;
-    p[id] = [String(r[1]), String(r[2]), String(r[6] || ''), k + 2, key];
-    ppl.push({ key: key, name: String(r[1]), cohort: String(r[2]), taps: taps });
+    // 실시간 접속: 최근 ONLINE_MS 안에 폰이 서버를 불렀거나 막 들어온 사람
+    const at = r[3] instanceof Date ? r[3].getTime() : (Date.parse(r[3]) || 0);
+    const on = now - (seen[id] || 0) < ONLINE_MS || now - at < ONLINE_MS;
+    if (on) online++;
+    p[id] = [String(r[1]), String(r[2]), String(r[6] || ''), k + 2, key, on];
+    ppl.push({ key: key, name: String(r[1]), cohort: String(r[2]), taps: taps, on: on });
     const c = m[String(r[2])];
-    if (!c) return;
+    if (!c || !(on || taps > 0)) return;   // 접속이 끊긴 사람은 인원·평균에서 뺌(이번 판 점수가 있으면 포함)
     c.present++;
     c.taps += taps;
   });
@@ -132,12 +137,13 @@ function build_() {
     phase: st.phase || 'lobby',
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
-    total: Object.keys(p).length,
+    total: online,
+    totalAll: Object.keys(p).length,
     round: round,
     result: jp_(st.result, null),
     draw: jp_(st.draw, null),
     format: fmt_(st),
-    indiv: ppl.slice(0, 12),   // 점수 0인 사람도 포함(개인전 썰매에 입장한 사람이 바로 보이게)
+    indiv: ppl.filter(x => x.on || x.taps > 0).slice(0, 12),   // 접속 중인 사람(점수 0 포함) + 점수 받은 사람
     match: jp_(st.match, null),
     prizes: prizes_(st),
     award: jp_(st.award, null),
@@ -178,6 +184,12 @@ function out_(s, pid) {
 
 /* ---------- 참가자 ---------- */
 /** 접속 표시: 폰이 서버를 부를 때마다 마지막 접속 시각을 캐시에 남김 */
+const ONLINE_MS = 90 * 1000;   // 이 시간 안에 응답이 있으면 '접속 중'
+function seenGet_(ids) {
+  const c = CacheService.getScriptCache(), out = {};
+  for (let i = 0; i < ids.length; i += 100) { const got = c.getAll(ids.slice(i, i + 100).map(x => 'ls_' + x)); Object.keys(got).forEach(k => { out[k.slice(3)] = Number(got[k]) || 0; }); }
+  return out;
+}
 function seen_(pid) { if (pid) try { CacheService.getScriptCache().put('ls_' + pid, String(Date.now()), 21600); } catch (e) {} }
 function getState(pid) {
   seen_(pid);
@@ -208,7 +220,7 @@ function join(name, cohort) {
       sh_(SH.P).appendRow([id, name, cohort, new Date(), '', 0, '']);
       SpreadsheetApp.flush();
     }
-    clear_();
+    seen_(id); clear_();
     const o = out_(build_(), id);
     o.myId = id;
     return o;
@@ -481,7 +493,7 @@ function finish_() {
 /** 우승 기수 화면에 띄울 멤버 이름(최대 40명) */
 function members_(s, cohort) {
   if (!cohort) return [];
-  return s._ppl.filter(x => x.cohort === cohort).sort((a, b) => b.taps - a.taps).slice(0, 40).map(x => x.name);
+  return s._ppl.filter(x => x.cohort === cohort && (x.on || x.taps > 0)).sort((a, b) => b.taps - a.taps).slice(0, 40).map(x => x.name);
 }
 /** 최종 결과면 순위별 선물 자동 지급 (설정에서 켜 둔 경우) */
 function afterFinish_() {
@@ -541,7 +553,7 @@ function adminDraw(pin, gift, mode) {
     const mx = Math.max(1, ...Object.keys(ra).map(k => ra[k]));
     const solo = m && m.type === 'solo';
     let cand = Object.keys(s._p).map(id => ({ id: id, name: s._p[id][0], cohort: s._p[id][1], won: s._p[id][2], row: s._p[id][3], key: s._p[id][4] }))
-      .filter(x => !x.won && (solo || ok[x.cohort]));
+      .filter(x => !x.won && s._p[x.id][5] && (solo || ok[x.cohort]));   // 지금 접속 중인 사람만 추첨
     if (solo) {
       // 개인전: champ = 상위 10명 안에서, weighted = 개인 점수만큼 가중
       const pts = {};
@@ -618,7 +630,7 @@ function award_(s, delay) {
       let cand;
       if (solo) { const per = people.find(x => x.key === o.key); cand = per ? Array(z.count).fill(per) : []; }
       else {
-        const inC = people.filter(x => x.cohort === o.name && x.won !== '(불참)');
+        const inC = people.filter(x => x.cohort === o.name && x.won !== '(불참)' && s._p[x.id][5]);   // 팀 시상도 접속 중인 사람에게
         cand = shuffle_(inC.filter(x => !x.won && !took[x.row])).concat(shuffle_(inC.filter(x => x.won || took[x.row])));
       }
       for (let i = 0; i < z.count; i++) {
