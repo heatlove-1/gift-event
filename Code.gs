@@ -4,7 +4,7 @@
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0', planAt: '' };
 const BAD_NAMES = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새', '새끼', '좆', '존나', '지랄', '꺼져', '닥쳐', '미친', 'fuck', 'shit', 'bitch', '섹스', 'sex'];
 const REACTS = ['👏', '🔥', '🎉', '😂', '💖', '👍'];
 const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 많을 때 서버 부담을 줄임)
@@ -13,7 +13,7 @@ const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 �
  * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
  * 그래서 휴대폰에 구글 계정이 여러 개 로그인돼 있어도 "파일을 열 수 없습니다"가 뜨지 않아요.
  * 배포: 실행 사용자 = 나, 액세스 권한 = 모든 사용자 (코드를 바꾸면 '새 버전'으로 다시 배포) */
-const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminPlan, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 function api_(fn, args) {
   let out;
   try {
@@ -135,6 +135,7 @@ function build_() {
     quizNo: Number(st.quizNo) || 0,
     rx: reactsGet_(),
     phase: st.phase || 'lobby',
+    planAt: Number(st.planAt) || 0,   // 시작 예정 시각(참가자 폰에 남은 시간이 보임)
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
     total: online,
@@ -311,12 +312,12 @@ function react(pid, emo) {
 
 /* ---------- 진행자 ---------- */
 function auth_(pin) {
-  if (String(pin) !== String(settings_().pin || DEF.pin)) throw new Error('진행자 PIN이 맞지 않아요.');
+  if (String(pin) !== String(settings_().pin || DEF.pin)) throw new Error('관리자 PIN이 맞지 않아요.');
 }
 function done_() { SpreadsheetApp.flush(); clear_(); return out_(build_(), ''); }
 
 function adminCheck(pin) { auth_(pin); const o = out_(build_(), ''); const st = settings_(); o.quizText = st.quiz || ''; o.pinDefault = String(st.pin || DEF.pin) === '1234'; return o; }
-/** 진행 PIN 바꾸기 */
+/** 관리자 PIN 바꾸기 */
 function adminPin(pin, next) {
   auth_(pin);
   next = String(next || '').trim();
@@ -386,6 +387,15 @@ function adminSave(pin, cfg) {
 
 function adminLobby(pin) { auth_(pin); put_({ phase: 'lobby' }); return done_(); }
 
+/** 시작 예정 시각 알리기: at = 시각(밀리초), 0이면 끔. 자동 시작은 아니고 참가자·큰 화면에 남은 시간만 보여 줌 */
+function adminPlan(pin, at) {
+  auth_(pin);
+  at = Math.floor(Number(at)) || 0;
+  if (at && (at < Date.now() || at > Date.now() + 86400000)) throw new Error('지금부터 24시간 안의 시각으로 정해 주세요.');
+  put_({ planAt: at ? String(at) : '' });
+  return done_();
+}
+
 /* ---------- 경기 방식(단판·여러 판) ---------- */
 function fmt_(st) {
   const f = jp_(st.format, null) || jp_(DEF.format, {});
@@ -417,8 +427,10 @@ function adminBattle(pin, secs, mode) {
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.done) m = newMatch_(fmt_(st));
-    const t = Date.now(), extra = {};
-    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
+    // 참가자 폰은 몇 초마다 새 소식을 받으므로, 모두가 카운트다운을 볼 수 있게 인원에 맞춰 여유를 둠
+    const nP = sh_(SH.P).getLastRow() - 1, lead = nP > 150 ? 12000 : nP > 40 ? 10000 : 8000;
+    const t = Date.now(), extra = { planAt: '' };
+    const round = { id: 'r' + t, secs: secs, startAt: t + lead, endAt: t + lead + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
     if (mode === 'timing') { round.target = Math.max(3, Math.min(secs - 1, Math.round(secs * .6))); round.endAt = round.startAt + (round.target + 4) * 1000; round.secs = round.target + 4; }
     if (mode === 'quiz') {
       const L = quizList_(st), no = Number(st.quizNo) || 0;
@@ -705,7 +717,7 @@ function adminReset(pin, what) {
   return locked_(() => {
     if (what === 'all') {
       [SH.P, SH.W].forEach(n => { const s = sh_(n); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
-      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0' });
+      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0', planAt: '' });
     } else {
       put_({ trophies: {}, result: '', match: '', phase: 'lobby', round: '' });
     }

@@ -43,16 +43,19 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0}label input,lab
 .ribbon{height:14px;background:repeating-linear-gradient(-45deg,var(--gold) 0 14px,var(--red) 14px 28px)}
 .demo{margin:0;background:var(--gold);color:#3a2400;text-align:center;font-size:14px;padding:8px 16px}
 </style>
+<nav class="abar" id="abar" aria-label="관리자 메뉴" hidden>
+  <b class="abt">관리자</b>
+  <div class="tabs"><button data-m="admin">진행</button><button data-m="screen">큰 화면</button><button data-m="play">참가 화면</button></div>
+  <button id="aOut" class="aout">나가기</button>
+</nav>
 <header class="top">
   <div class="wrap hd">
     <div><h1 id="title">썰매 레이스</h1><p id="stat" class="stat">불러오는 중…</p></div>
-    <nav class="tabs" aria-label="화면 선택">
-      <button data-m="play">참가</button><button data-m="screen">큰 화면</button><button data-m="admin">진행</button>
-    </nav>
+    <button id="aIn" class="ain" aria-label="관리자 접속" title="관리자 접속"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5"/></svg></button>
   </div>
   <div class="ribbon"></div>
 </header>
-<p id="demo" class="demo" hidden>미리보기예요. 가상 참가자 96명(8개 팀)이 함께 움직이고, 진행 PIN은 1234입니다.</p>
+<p id="demo" class="demo" hidden>미리보기예요. 가상 참가자 96명(8개 팀)이 함께 움직이고, 오른쪽 위 자물쇠로 들어가는 관리자 PIN은 1234입니다.</p>
 
 <style>
 .grid{display:grid;gap:18px;padding-block:18px 40px;grid-template-columns:minmax(0,1fr)}
@@ -70,13 +73,14 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0}label input,lab
 </style>
 <main class="wrap grid" id="grid">
   <section id="join" class="card" hidden>
-    <h2>입장하기</h2>
+    <div class="jst"><span class="jno">아직 참가 전이에요</span><p id="jT" class="jt"></p><p id="jD" class="jd"></p></div>
+    <h2>참가하기</h2>
     <label>이름<input id="nm" maxlength="20" autocomplete="off" placeholder="예: 김민지"></label>
     <p class="lbl" id="cLbl">우리 팀</p>
     <div id="chips" class="chips"></div>
     <p id="autoNote" class="note2" hidden>🎲 이번에는 <b>진행자가 자동으로 나눠요.</b> 이름만 적고 입장하세요!</p>
     <p id="closedNote" class="note2 warnbox" hidden>🔒 지금은 새 입장이 마감됐어요. 이미 들어왔던 분은 같은 이름으로 다시 들어올 수 있어요.</p>
-    <button id="go" class="big">입장</button>
+    <button id="go" class="big">참가하기</button>
   </section>
   <section id="mebox" class="card mecard" hidden></section>
   <div id="rxBar" class="rxbar" hidden><span>응원 날리기</span><button data-rx="👏">👏</button><button data-rx="🔥">🔥</button><button data-rx="🎉">🎉</button><button data-rx="😂">😂</button><button data-rx="💖">💖</button><button data-rx="👍">👍</button></div>
@@ -162,8 +166,16 @@ body.scr #stTop:empty{display:none}
 </style>
   <section id="admin" class="card admin" hidden></section>
 </main>
-<footer class="foot wrap"><button id="mkMine" class="linkbtn">🛠 우리 행사용으로 만들기</button><span>제작 SmartVibe</span></footer>
+<footer class="foot wrap"><button id="mkMine" class="linkbtn" hidden>🛠 우리 행사용으로 만들기</button><span>제작 SmartVibe</span></footer>
 <div id="rxFloat" class="rxfloat" aria-hidden="true"></div>
+<div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lgT" hidden><div class="mbox card lg">
+  <h2 id="lgT">관리자 접속</h2>
+  <p class="note">행사 진행자만 들어가는 곳이에요. 참가자는 닫고 이름을 적어 참가하세요.</p>
+  <label>관리자 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+  <button id="pinGo" class="big">접속하기</button>
+  <div class="btns lgb"><button id="lgS">🖥 큰 화면 띄우기</button><button id="lgP">참가 화면으로</button><button id="lgM">🛠 우리 행사용으로 만들기</button></div>
+  <button id="lgX" class="lgx">닫기</button>
+</div></div>
 <div id="mine" class="modal" hidden><div class="mbox card">
   <h2>우리 행사용으로 만들기</h2>
   <p class="note">내 구글 시트로 따로 운영하는 방법이에요. 참가자·결과가 내 시트에만 저장돼요. 처음 한 번만 10분이면 돼요.</p>
@@ -176,7 +188,7 @@ body.scr #stTop:empty{display:none}
   </ol>
   <label>웹 앱 주소(…/exec)<input id="mineU" placeholder="https://script.google.com/macros/s/…/exec"></label>
   <div id="mineOut" hidden><p class="lbl">우리 행사 주소</p><p class="url2" id="mineL"></p><div class="btns"><button id="mineC" class="pri">주소 복사</button><a id="mineO" class="btnlike" target="_blank" rel="noopener">열어 보기</a></div><div class="qr" id="mineQ"></div>
-    <p class="note">진행 PIN은 처음에 1234예요. 진행 화면 → 설정에서 꼭 바꿔 주세요.</p></div>
+    <p class="note">관리자 PIN은 처음에 1234예요. 관리자 화면 → 설정에서 꼭 바꿔 주세요.</p></div>
   <div class="btns" style="margin-top:14px"><button id="mineX">닫기</button></div>
 </div></div>
 
@@ -404,7 +416,34 @@ body.scr .sndbar{top:58px;right:24px;left:auto;bottom:auto;z-index:6}
 .scene span{font-size:24px;line-height:1}.scene b{font-size:15px;margin-top:4px}.scene small{font-size:12px;color:var(--mut);font-weight:500}
 .scene:hover{border-color:var(--gold2)}.scene.on{border-color:var(--red);background:linear-gradient(180deg,#fff5f6,var(--card));box-shadow:0 0 0 3px rgba(217,36,59,.12)}
 .scene.armed{background:var(--ink);color:var(--bg)}.scene.armed small{color:var(--bg)}
-@media(max-width:600px){.hd{padding-block:16px 12px}.card{padding:18px}.stage{border-radius:24px}}
+/* 관리자 접속: 참가자에게는 자물쇠 하나만, 접속한 사람에게만 관리자 막대 */
+.hd{flex-wrap:nowrap;align-items:flex-start}
+.ain{flex:none;width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.18)}
+.abar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px max(12px,calc((100vw - 1208px)/2));background:#12161f;color:#fff}
+.abt{font-size:14px;color:var(--gold);white-space:nowrap}
+.abar .tabs{background:rgba(255,255,255,.08);border:0;padding:3px;border-radius:12px}
+.abar .tabs button{min-height:38px;padding:0 12px;font-size:14px;border-radius:9px;white-space:nowrap}
+.aout{margin-left:auto;min-height:38px;padding:0 10px;font-size:14px;background:transparent;color:#c3cadb;white-space:nowrap}
+body.adm #admin{order:-1}body.play #lanes{order:1}body.play #stBot{order:2}
+.lg{max-width:420px}.lgb{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.lgb button{flex:1 1 100%}.lgx{width:100%;margin-top:8px;background:transparent;color:var(--mut)}
+/* 참가 상태 카드 */
+.jst{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:20px}
+.jno{display:inline-block;background:#9e0f26;color:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:800}
+.jt{font-weight:800;font-size:19px;line-height:1.35;margin:10px 0 0;font-variant-numeric:tabular-nums}.jd{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.card.mecard{display:block;padding:0!important;overflow:hidden;border:2px solid #1f8a5b}
+.meh{display:flex;align-items:center;gap:12px;background:#17734b;color:#fff;padding:14px 16px}
+.meh .ck{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;color:#17734b;display:grid;place-items:center}
+.meh small{display:block;font-size:13px;font-weight:700;opacity:.92}.meh b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.meh .out{color:#fff;background:rgba(255,255,255,.16);flex:none;min-height:44px;padding:0 12px}
+.meb{padding:16px}.meb .won{display:inline-block;margin-bottom:12px}
+.met{margin:0;font-size:clamp(22px,6.4vw,30px);font-weight:800;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.med{margin:4px 0 0;font-size:15px;font-weight:500;color:var(--mut)}
+.mest{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:13px;font-weight:700;color:var(--mut);text-align:center}
+.mest li{border-top:5px solid var(--line);padding-top:6px}.mest li.ok{border-color:#1f8a5b}.mest li.on{border-color:var(--gold2);color:var(--ink)}
+.men{margin:12px 0 0;font-size:13px;font-weight:600;color:light-dark(#17734b,#6fd6a6)}.men.bad{color:light-dark(#9e0f26,#ff9aa8)}
+.mecard.go{border-color:var(--gold2)}.mecard.go .meb{background:var(--gold);color:#3a2400}.mecard.go .med,.mecard.go .men{color:#3a2400}.mecard.go .mest{display:none}
+.planbox{background:var(--soft);border-radius:16px;padding:14px;margin-top:14px}.planbox .btns{margin-top:8px}.planbox button{background:var(--card);border:1px solid var(--line)}.planbox .btns{flex-wrap:nowrap}.planbox .btns button{flex:1 1 0;padding:0 6px;font-size:14px;white-space:nowrap}.planbox input{width:auto;flex:1.5 1 0;background:var(--card)}
+@media(max-width:600px){.rxbar{justify-content:space-between;flex-wrap:nowrap}.rxbar span{display:none}.hd{padding-block:16px 12px}.abar{gap:6px;padding-inline:10px}.abar .tabs button{padding:0 9px}.card{padding:18px}.stage{border-radius:24px}}
 </style>
 
 
@@ -419,7 +458,7 @@ function DemoServer(SpreadsheetApp, CacheService, LockService, Utilities, Script
  */
 const SH = { SET: '설정', P: '참가자', G: '선물', W: '당첨' };
 const DEF = { title: '썰매 레이스', cohorts: '1기,2기,3기', pin: '1234', phase: 'lobby', round: '', result: '', draw: '', trophies: '{}', format: '{"rounds":3,"points":[10,8,6,5,4,3,2,1]}', match: '',
-  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0' };
+  prizes: '[{"place":1,"gift":"특별 선물","count":1},{"place":2,"gift":"치킨 기프티콘","count":1},{"place":3,"gift":"커피 쿠폰","count":1}]', award: '', awarded: '', unit: '팀', joinOpen: '1', autoTeam: '0', casting: '{}', quiz: '', quizNo: '0', planAt: '' };
 const BAD_NAMES = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새', '새끼', '좆', '존나', '지랄', '꺼져', '닥쳐', '미친', 'fuck', 'shit', 'bitch', '섹스', 'sex'];
 const REACTS = ['👏', '🔥', '🎉', '😂', '💖', '👍'];
 const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 많을 때 서버 부담을 줄임)
@@ -428,7 +467,7 @@ const CACHE_S = 3;   // 상태를 몇 초씩 묶어서 돌려줄지(사람이 �
  * 화면은 GitHub Pages에서 열고, 이 스크립트는 데이터만 주고받습니다.
  * 그래서 휴대폰에 구글 계정이 여러 개 로그인돼 있어도 "파일을 열 수 없습니다"가 뜨지 않아요.
  * 배포: 실행 사용자 = 나, 액세스 권한 = 모든 사용자 (코드를 바꾸면 '새 버전'으로 다시 배포) */
-const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+const API = { getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminPlan, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 function api_(fn, args) {
   let out;
   try {
@@ -550,6 +589,7 @@ function build_() {
     quizNo: Number(st.quizNo) || 0,
     rx: reactsGet_(),
     phase: st.phase || 'lobby',
+    planAt: Number(st.planAt) || 0,   // 시작 예정 시각(참가자 폰에 남은 시간이 보임)
     url: ScriptApp.getService().getUrl() || '',
     cohorts: cohorts.map(c => { const x = m[c]; x.avg = x.present ? Math.round(x.taps / x.present * 10) / 10 : 0; return x; }),
     total: online,
@@ -726,12 +766,12 @@ function react(pid, emo) {
 
 /* ---------- 진행자 ---------- */
 function auth_(pin) {
-  if (String(pin) !== String(settings_().pin || DEF.pin)) throw new Error('진행자 PIN이 맞지 않아요.');
+  if (String(pin) !== String(settings_().pin || DEF.pin)) throw new Error('관리자 PIN이 맞지 않아요.');
 }
 function done_() { SpreadsheetApp.flush(); clear_(); return out_(build_(), ''); }
 
 function adminCheck(pin) { auth_(pin); const o = out_(build_(), ''); const st = settings_(); o.quizText = st.quiz || ''; o.pinDefault = String(st.pin || DEF.pin) === '1234'; return o; }
-/** 진행 PIN 바꾸기 */
+/** 관리자 PIN 바꾸기 */
 function adminPin(pin, next) {
   auth_(pin);
   next = String(next || '').trim();
@@ -801,6 +841,15 @@ function adminSave(pin, cfg) {
 
 function adminLobby(pin) { auth_(pin); put_({ phase: 'lobby' }); return done_(); }
 
+/** 시작 예정 시각 알리기: at = 시각(밀리초), 0이면 끔. 자동 시작은 아니고 참가자·큰 화면에 남은 시간만 보여 줌 */
+function adminPlan(pin, at) {
+  auth_(pin);
+  at = Math.floor(Number(at)) || 0;
+  if (at && (at < Date.now() || at > Date.now() + 86400000)) throw new Error('지금부터 24시간 안의 시각으로 정해 주세요.');
+  put_({ planAt: at ? String(at) : '' });
+  return done_();
+}
+
 /* ---------- 경기 방식(단판·여러 판) ---------- */
 function fmt_(st) {
   const f = jp_(st.format, null) || jp_(DEF.format, {});
@@ -832,8 +881,10 @@ function adminBattle(pin, secs, mode) {
     const st = settings_();
     let m = jp_(st.match, null);
     if (!m || m.done) m = newMatch_(fmt_(st));
-    const t = Date.now(), extra = {};
-    const round = { id: 'r' + t, secs: secs, startAt: t + 4000, endAt: t + 4000 + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
+    // 참가자 폰은 몇 초마다 새 소식을 받으므로, 모두가 카운트다운을 볼 수 있게 인원에 맞춰 여유를 둠
+    const nP = sh_(SH.P).getLastRow() - 1, lead = nP > 150 ? 12000 : nP > 40 ? 10000 : 8000;
+    const t = Date.now(), extra = { planAt: '' };
+    const round = { id: 'r' + t, secs: secs, startAt: t + lead, endAt: t + lead + secs * 1000, no: m.results.length + 1, of: m.rounds, matchId: m.id, type: m.type || 'team', mode: mode };
     if (mode === 'timing') { round.target = Math.max(3, Math.min(secs - 1, Math.round(secs * .6))); round.endAt = round.startAt + (round.target + 4) * 1000; round.secs = round.target + 4; }
     if (mode === 'quiz') {
       const L = quizList_(st), no = Number(st.quizNo) || 0;
@@ -1120,7 +1171,7 @@ function adminReset(pin, what) {
   return locked_(() => {
     if (what === 'all') {
       [SH.P, SH.W].forEach(n => { const s = sh_(n); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
-      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0' });
+      put_({ phase: 'lobby', round: '', result: '', draw: '', trophies: {}, match: '', award: '', awarded: '', quizNo: '0', planAt: '' });
     } else {
       put_({ trophies: {}, result: '', match: '', phase: 'lobby', round: '' });
     }
@@ -1128,7 +1179,7 @@ function adminReset(pin, what) {
   });
 }
 
-  return { setup, getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
+  return { setup, getState, join, tap, answer, react, adminCheck, adminPin, adminJoin, adminAuto, adminShuffle, adminExport, adminCast, adminQuiz, adminSave, adminFormat, adminNewMatch, adminPrizes, adminAward, adminLobby, adminPlan, adminBattle, adminFinish, adminDraw, adminVoid, adminReset, adminPeople, adminKick };
 }
 function FakeGAS() {
   const books = {};
@@ -1180,7 +1231,7 @@ const GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const QS = new URLSearchParams(location.search);
 const API_URL = GAS || QS.has('demo') ? '' : (QS.get('api') || window.GIFT_API || '');
 
-let S = null, off = 0, me = null, mode = store.get('gift.mode') || 'play', pin = '', pickC = '';
+let S = null, off = 0, me = null, mode = 'play', pin = '', pickC = '';
 let lastAward = '', lastRes = '';
 const AWARD_GAP = 2400;
 /* 게임 종류 */
@@ -1533,7 +1584,20 @@ const Mini = (() => {
 })();
 let myTaps = 0, sent = 0, tapRound = '', lastDraw = '', busy = false, adminBuilt = false, chipKey = '';
 try { me = JSON.parse(store.get('gift.me') || 'null'); } catch (e) {}
-try { pin = sessionStorage.getItem('gift.pin') || ''; } catch (e) {}
+try { pin = sessionStorage.getItem('gift.pin') || ''; mode = sessionStorage.getItem('gift.mode') || 'play'; } catch (e) {}
+if (QS.has('screen')) mode = 'screen';            // 주소 뒤에 ?screen 을 붙이면 바로 큰 화면
+if (mode === 'admin' && !pin) mode = 'play';      // 관리자 화면은 PIN으로 접속한 사람만
+let netOk = true;
+function setMode(m) { mode = m === 'admin' && !pin ? 'play' : m; try { sessionStorage.setItem('gift.mode', mode); } catch (e) {} $('#login').hidden = true; render(); scrollTo(0, 0); }
+function openLogin() { if (pin) return setMode('admin'); $('#login').hidden = false; $('#lgS').hidden = mode === 'screen'; $('#lgP').hidden = mode !== 'screen'; $('#pin').value = ''; $('#pin').focus(); }
+/* 기다리는 동안 휴대폰 화면이 꺼져 시작을 놓치지 않게 */
+let wake = null;
+async function keepAwake() {
+  if (wake || document.hidden || !navigator.wakeLock || !(mode === 'screen' || (mode === 'play' && me))) return;
+  wake = 1;
+  try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) { setTimeout(() => { wake = null; }, 15000); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); tick(); } });
 const now = () => Date.now() + off;
 /* 팀을 부르는 말(모둠·반·기수·팀·조…)과 조사 */
 const hasJong = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(w); };
@@ -1599,7 +1663,7 @@ function apply(st, mine) {
   else if (/선물 썰매 레이스$/.test(st.title || '')) st.title = st.title.replace(/선물 썰매 레이스$/, '썰매 레이스');   // 예전 이름에서 '선물' 빼기
   if (!GAS) st.url = API_URL ? location.origin + location.pathname + (QS.get('api') ? '?api=' + encodeURIComponent(QS.get('api')) : '') : st.url;   // 우리 행사용 주소(?api=)면 QR에도 붙임
   S = st; off = st.now - Date.now();
-  if (mine && me && !st.me) { me = null; store.set('gift.me', null); }
+  if (mine && me && !st.me) { me = null; store.set('gift.me', null); toast('참가가 해제됐어요. 이름을 적고 다시 참가해 주세요.'); }
   if (mine && me && st.me) me.won = st.me.won;
   if (S.round && S.round.id !== tapRound) { tapRound = S.round.id; myTaps = 0; sent = 0; }
   const d = S.draw;
@@ -1631,8 +1695,8 @@ async function tick() {
     const mine = !!me;
     if (me && inBattle() && myTaps !== sent && MD(S.round) !== 'quiz') { const n = myTaps; st = await api('tap', me.id, S.round.id, n); sent = n; }
     else st = await api('getState', me ? me.id : '');
-    apply(st, mine && !!me);
-  } catch (e) { toast('연결이 잠시 불안정해요: ' + errMsg(e)); }
+    netOk = true; apply(st, mine && !!me);
+  } catch (e) { netOk = false; frame(); toast('연결이 잠시 불안정해요: ' + errMsg(e)); }
   busy = false;
 }
 
@@ -1644,7 +1708,9 @@ function render() {
   if (!S) return;
   document.body.className = mode === 'screen' ? 'scr' : mode === 'admin' ? 'adm' : 'play';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  $('#title').textContent = S.title; document.title = S.title;
+  $('#title').textContent = S.title;
+  $('#abar').hidden = !pin || mode === 'screen'; $('#aIn').hidden = !!pin && mode !== 'screen';
+  $('#mkMine').hidden = mode !== 'admin'; keepAwake();
   $('#stat').textContent = `접속 ${S.total}명 · ${S.cohorts.length}개 ${UNIT()} · 선물 ${S.gifts.reduce((a, g) => a + g.left, 0)}개 남음`;
   renderJoin(); renderStage(); renderStand(); renderBoard(); renderGifts(); renderAdmin();
   window.no3D = mode === 'play' && !use3D;
@@ -1670,11 +1736,43 @@ function renderJoin() {
     chipKey = key;
     $('#chips').innerHTML = S.cohorts.map(c => `<button data-c="${esc(c.name)}" class="${c.name === pickC ? 'on' : ''}" style="--c:${col(c.i)};${c.name === pickC ? 'background:' + col(c.i) : ''}">${esc(c.name)}</button>`).join('');
   }
+  $('#go').textContent = pickC && !autoT ? `${pickC} · 참가하기` : '참가하기';
   if (me) {
-    const c = cohortOf(me.cohort);
-    $('#mebox').innerHTML = `<span class="dot" style="background:${col(c && c.i)}"></span><span>${esc(me.name)}${me.cohort ? ' · ' + esc(me.cohort) : ''}</span>` +
-      (me.won && me.won !== '(불참)' ? `<span class="won">당첨: ${esc(me.won)}</span>` : '') + `<button class="out" id="out">다른 이름으로</button>`;
+    const c = cohortOf(me.cohort), won = me.won && me.won !== '(불참)' ? me.won : '', k = [me.id, me.name, me.cohort, c && c.i, won].join('|');
+    if ($('#mebox').dataset.k !== k) {
+      $('#mebox').dataset.k = k;
+      $('#mebox').innerHTML = `<div class="meh"><span class="ck"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></span><div><small>참가 완료</small><b>${esc(me.name)}${me.cohort ? ' · ' + esc(me.cohort) : ''}</b></div><button class="out" id="out">이름 바꾸기</button></div>
+<div class="meb">${won ? `<span class="won">당첨: ${esc(won)}</span>` : ''}<p class="met" id="meT" role="status"></p><p class="med" id="meD"></p>
+<ol class="mest"><li>참가</li><li>대기</li><li>게임</li><li>결과</li></ol><p class="men" id="meN"></p></div>`;
+    }
   }
+  drawStatus();
+}
+/* 지금 어떤 상황인지·언제 시작하는지 한 줄로 */
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+const hhmm = ms => new Date(ms - off).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+function gameInfo() {
+  const k = sub(), r = S.round, m = S.match, t = now(), done = m && m.results ? m.results.length : 0, next = m && !m.done && done ? done + 1 : 0;
+  const nth = r && r.of > 1 ? `${r.no}판 ` : '';
+  if (k === 'pre') return { s: 2, go: 1, t: `${Math.ceil((r.startAt - t) / 1000)}초 뒤 ${nth}시작!`, d: me ? '화면을 보고 준비하세요.' : '지금 참가하면 바로 함께할 수 있어요.' };
+  if (k === 'run') return { s: 3, go: 1, t: `지금 ${nth}게임 중!`, d: me ? '아래에서 바로 참여하세요.' : S.joinOpen === false ? '새 참가는 마감됐어요.' : '지금 참가해도 바로 함께할 수 있어요.' };
+  if (k === 'end') return { s: 4, t: `${nth}게임 끝! 결과를 세고 있어요`, d: '잠시 후 자동으로 발표돼요.' };
+  if (S.planAt > t) return { s: 2, t: `시작까지 ${mmss(S.planAt - t)}`, d: `${hhmm(S.planAt)} 시작 예정이에요.${me ? ' 이 화면을 켜 두세요.' : ''}` };
+  if (S.planAt && t - S.planAt < 1800000) return { s: 2, t: '이제 곧 시작해요!', d: '진행자가 시작하면 카운트다운이 떠요.' };
+  if (k !== 'lobby' && next) return { s: 2, t: `${done}판 끝! 다음은 ${next}판이에요`, d: '진행자가 시작하면 카운트다운이 떠요.' };
+  if (k.startsWith('award')) return { s: 4, t: '시상 중이에요', d: '결과를 확인해 보세요.' };
+  if (k === 'draw') return { s: 4, t: '선물 추첨 중이에요', d: '당첨되면 이 화면에 표시돼요.' };
+  if (k === 'result') return { s: 4, t: '경기가 끝났어요', d: '시상이나 추첨이 이어질 수 있으니 화면을 켜 두세요.' };
+  return { s: 2, t: '아직 시작 전이에요', d: me ? '진행자가 시작하면 이 화면에 카운트다운이 떠요. 화면을 켜 두세요.' : '지금 참가하고 기다리면 돼요.' };
+}
+function drawStatus() {
+  if (!S || mode !== 'play') return;
+  const g = gameInfo(), put = (q, v) => { const e = $(q); if (e && e.textContent !== v) e.textContent = v; };
+  if (!me) { put('#jT', g.t); put('#jD', g.d); return; }
+  put('#meT', g.t); put('#meD', g.d); put('#meN', netOk ? '● 연결됨' : '○ 연결이 끊겨 다시 연결하는 중이에요'); 
+  if ($('#meN')) $('#meN').classList.toggle('bad', !netOk);
+  $('#mebox').classList.toggle('go', !!g.go);
+  document.querySelectorAll('.mest li').forEach((li, i) => { li.className = i + 1 < g.s ? 'ok' : i + 1 === g.s ? 'on' : ''; });
 }
 function quizLine(R) {
   const q = R && R.quiz; if (!q) return '';
@@ -1685,10 +1783,12 @@ function setStage(top, bot) {
   if ($('#stBot').dataset.k !== (bot || '')) { $('#stBot').innerHTML = bot || ''; $('#stBot').dataset.k = bot || ''; }
 }
 let subKey = '';
-function sub() { if (!S) return ''; if (S.phase === 'award' && S.award) return now() < S.award.startAt ? 'award-pre' : 'award'; if (S.phase !== 'battle' || !S.round) return S.phase; const t = now(); return t < S.round.startAt ? 'pre' : t <= S.round.endAt ? 'run' : 'end'; }
+function sub() { if (!S) return ''; if (S.phase === 'award' && S.award) return now() < S.award.startAt ? 'award-pre' : 'award'; if (S.phase !== 'battle' || !S.round) return S.phase === 'lobby' && S.planAt > now() ? 'lobby-p' : S.phase; const t = now(); return t < S.round.startAt ? 'pre' : t <= S.round.endAt ? 'run' : 'end'; }
 function renderStage() {
   const was = subKey;
   subKey = sub();
+  document.title = (mode === 'play' && me && subKey === 'pre' ? '▶ 곧 시작! ' : mode === 'play' && me && subKey === 'run' ? '▶ 게임 중! ' : '') + S.title;
+  if (mode === 'play' && me && was !== subKey && (subKey === 'pre' || (subKey === 'run' && was !== 'pre'))) { closeVic(); $('#fx').hidden = true; vib([200, 80, 200]); }   // 지난 결과 창이 카운트다운을 가리지 않게
   if (subKey === 'pre' && was !== 'pre' && mode === 'play' && me) setTimeout(() => $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   const r = S.round, t = now();
   let p = S.phase; if (p === 'award' && S.award && t < S.award.startAt && S.result) p = 'result';
@@ -1758,7 +1858,11 @@ function renderStage() {
       : `<span class="gift">${esc(d.gift)}</span><div class="disp huge">${esc(d.name)}</div><p class="kick">${esc(d.cohort)} · 축하합니다!</p>`);
   } else {
     const qr = mode === 'screen' && S.url;
-    setStage(`<p class="kick">곧 시작해요</p><div class="disp mid">${isSolo() ? '개인전이에요!<br>이름으로 입장하세요' : `이름을 적고<br>우리 ${Uro()} 입장하세요`}</div>`,
+    const joined = mode === 'play' && me, plan = S.planAt > t && mode !== 'play', f = S.format || {};
+    const rule = `${isSolo() ? '개인전' : UNIT() + ' 대항'} · ${f.rounds > 1 ? f.rounds + '판 총점' : '단판'}`;
+    setStage(joined ? `<p class="kick">${rule}</p><div class="disp mid">${me.cohort && !isSolo() ? `우리는 ${esc(me.cohort)}!` : '준비됐어요!'}</div>`
+      : plan ? `<p class="kick">시작까지</p><div class="disp huge" id="pl">${mmss(S.planAt - t)}</div>`
+      : `<p class="kick">${mode === 'play' ? rule : '곧 시작해요'}</p><div class="disp mid">${isSolo() ? '이름을 적고<br>참가하세요' : `이름을 적고<br>우리 ${Uro()} 참가하세요`}</div>`,
       qr ? `<div class="qr" id="qr"></div><p class="url">${esc(S.url)}</p>` : `<p class="sub">${isSolo() ? '버튼을 가장 많이 누른 사람에게 선물 추첨 기회가 더 돌아가요.' : `응원 배틀에서 이긴 ${UNIT()}에게 선물 추첨 기회가 더 돌아가요.`}</p>`);
     if (qr && !$('#qr').dataset.done && window.QRCode) { $('#qr').dataset.done = 1; new QRCode($('#qr'), { text: S.url, width: 360, height: 360 }); }
   }
@@ -1770,6 +1874,8 @@ function frame() {
   if (!S) return;
   const cd = $('#cd'), r = S.round;
   if (cd && r) { const t = now(); cd.textContent = t < r.startAt ? Math.ceil((r.startAt - t) / 1000) : Math.max(0, Math.ceil((r.endAt - t) / 1000)); }
+  const pl = $('#pl'); if (pl) pl.textContent = mmss(S.planAt - now());
+  drawStatus();
   const tm = $('#tm');
   if (tm && r) { const el = (now() - r.startAt) / 1000; tm.textContent = timingDone && timingDone.id === r.id ? timingDone.sec.toFixed(2) : el < 3 ? Math.max(0, el).toFixed(2) : '?.??'; }
   // 효과음: 카운트다운 삑·출발 탕·마지막 5초 똑딱·종료
@@ -1862,7 +1968,7 @@ function renderBoard() {
     <div class="bar"><b style="width:${val(c) / max * 100}%;background:${col(c.i)}"></b></div>
     <span class="v">${val(c)}${live ? '' : '명'}</span>
     <span class="ex">${live ? `출석 ${c.present}명 · 합계 ${c.taps}${PU()}` : '🛷 ' + esc(castText(c.name, c.i))}${c.wins ? ` · 배틀 우승 ${c.wins}회` : ''}</span></div>`).join('')
-    : `<p class="empty">진행 화면에서 ${J(UNIT(), '을', '를')} 등록해 주세요.</p>`;
+    : `<p class="empty">관리자 화면에서 ${J(UNIT(), '을', '를')} 등록해 주세요.</p>`;
 }
 function renderStand() {
   const m = S.match, card = $('#stCard');
@@ -2622,20 +2728,14 @@ function renderAdmin() {
   const box = $('#admin');
   box.hidden = mode !== 'admin';
   if (mode !== 'admin') return;
-  if (!pin) {
-    if (box.dataset.v !== 'pin') {
-      box.dataset.v = 'pin'; adminBuilt = false;
-      box.innerHTML = `<h2>진행자 확인</h2><label>진행 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label><button id="pinGo" class="big">확인</button><p class="note">PIN은 구글 시트의 '설정' 탭에서 바꿀 수 있어요.</p>`;
-    }
-    return;
-  }
+  if (!pin) return;
   if (adminBuilt && box.dataset.unit !== UNIT()) { adminBuilt = false; }
   if (!adminBuilt) {
     adminBuilt = true; box.dataset.v = 'ctl';
     box.dataset.unit = UNIT();
     box.innerHTML = `<h2>진행 콘솔</h2>
 <div class="guide" id="guide"></div>
-<p class="pinwarn" id="pinWarn" hidden>⚠️ 진행 PIN이 아직 처음 값(1234)이에요. 참가자가 진행 화면에 들어올 수 있으니 <b>5. 설정</b>에서 꼭 바꿔 주세요.</p>
+<p class="pinwarn" id="pinWarn" hidden>⚠️ 관리자 PIN이 아직 처음 값(1234)이에요. 참가자가 관리자 화면에 들어올 수 있으니 <b>5. 설정</b>에서 꼭 바꿔 주세요.</p>
 <h3>어떤 자리에서 쓰나요? <span class="note">누르면 제목·팀 이름·경기 방식이 한 번에 맞춰져요</span></h3>
 <div class="scenes">${SCENES.map((x, i) => `<button data-scene="${i}" class="scene${(S.unit || '팀') === x.unit && (x.solo ? 1 : 0) === (S.format.type === 'solo' ? 1 : 0) ? ' on' : ''}"><span>${x.ic}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
 <h3>1. 경기 방식</h3>
@@ -2643,7 +2743,10 @@ function renderAdmin() {
 <p class="note">개인전은 각자 탭 수로 순위를 매기고, 상위 8명이 썰매를 타요. 등수별 점수를 1위부터 쉼표로 적어요. 여러 판이면 판마다 받은 점수를 더한 총점으로 최종 우승을 가려요(동점이면 판 우승 많은 ${UNIT()}).</p>
 <p class="note" id="mStat"></p><p class="note" id="fHint" style="color:var(--red);font-weight:700"></p>
 <h3>2. 경기 진행</h3>
-<div class="btns"><select id="gm" aria-label="게임 종류" style="flex:0 1 160px"><option value="tap">👆 탭 배틀</option><option value="rhythm">🥁 비트 맞추기</option><option value="mole">🐹 두더지 잡기</option><option value="gauge">🎯 게이지 멈추기</option><option value="catch">🎁 선물 받기</option><option value="quiz">⭕ OX 퀴즈</option></select><select id="secs" aria-label="배틀 시간" style="flex:0 1 110px"><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
+<div class="planbox"><b>⏰ 시작 시간 알리기</b><p class="note" id="planI"></p>
+<div class="btns"><button data-a="plan" data-min="1">1분 뒤</button><button data-a="plan" data-min="3">3분 뒤</button><button data-a="plan" data-min="5">5분 뒤</button><button data-a="plan" data-min="10">10분 뒤</button></div>
+<div class="btns"><input id="planT" type="time" aria-label="시작 시각"><button data-a="plan" data-min="t">이 시각으로</button><button data-a="plan" data-min="0" id="planX">알림 끄기</button></div></div>
+<div class="btns" style="margin-top:14px"><select id="gm" aria-label="게임 종류" style="flex:0 1 160px"><option value="tap">👆 탭 배틀</option><option value="rhythm">🥁 비트 맞추기</option><option value="mole">🐹 두더지 잡기</option><option value="gauge">🎯 게이지 멈추기</option><option value="catch">🎁 선물 받기</option><option value="quiz">⭕ OX 퀴즈</option></select><select id="secs" aria-label="배틀 시간" style="flex:0 1 110px"><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select><button data-a="battle" class="pri nextb" id="nextB">1판 시작</button></div>
 <p class="note" id="gmHint">이 버튼만 누르면 돼요. 배틀이 끝나면 결과가, 마지막 판이 끝나면 최종 집계가 자동으로 떠요.</p>
 <div id="quizBox" hidden><label>OX 퀴즈 문제 (한 줄에 하나: 문제 / O 또는 X)<textarea id="quizT" rows="5" placeholder="지구는 태양 둘레를 돈다 / O&#10;고래는 물고기다 / X&#10;우리 학교 개교기념일은 5월이다 / O"></textarea></label>
 <div class="btns"><button data-a="quizsave">문제 저장</button><span class="note" id="quizInfo"></span></div></div>
@@ -2678,7 +2781,7 @@ function renderAdmin() {
 <h3>${UNIT()}별 출연진 고르기 <span class="note">— 썰매를 끄는 동물과 모는 사람</span></h3>
 <div id="castBox" class="castbox"></div>
 <div class="btns" style="margin-top:8px"><button data-a="cast">출연진 저장</button><button data-a="castauto" class="mini">모두 자동으로</button></div>
-<h3>진행 PIN 바꾸기</h3>
+<h3>관리자 PIN 바꾸기</h3>
 <div class="btns"><input id="newPin" type="password" maxlength="12" placeholder="새 PIN (숫자·영문 4~12자)" style="flex:1 1 200px;width:auto" autocomplete="new-password"><button data-a="pin">PIN 바꾸기</button></div>
 <h3>초기화</h3><div class="btns"><button data-a="rwins" class="warn">경기 점수·우승 기록</button><button data-a="rall" class="warn">참가자·당첨 전체</button></div>`;
     fillCfg(); fillFmt(); fillPz(); loadPeople(); drawCast();
@@ -2699,6 +2802,8 @@ function renderAdmin() {
     else lb = m.results.length ? `${m.results.length + 1}판 시작` : (m.rounds > 1 ? '1판 시작' : '배틀 시작');
     if (nb.textContent !== lb) nb.textContent = lb;
     nb.disabled = !!running; }
+  $('#planX').hidden = !S.planAt;
+  $('#planI').textContent = S.planAt === undefined ? '이 기능은 Code.gs를 새로 붙여 넣고 새 버전으로 배포하면 쓸 수 있어요.' : S.planAt > now() ? `${hhmm(S.planAt)} 시작으로 알리는 중이에요.` : S.planAt ? '알린 시각이 됐어요. 아래 시작 버튼을 누르세요.' : '참가자 폰과 큰 화면에 남은 시간이 보여요. 자동으로 시작되지는 않으니 시간이 되면 시작 버튼을 누르세요.';
   { // 게임 종류·입장·안내
     const gm = $('#gm').value; $('#quizBox').hidden = gm !== 'quiz';
     $('#gmHint').textContent = { tap: '버튼을 많이 누른 쪽이 이겨요. 끝나면 결과가 자동으로 떠요.', shake: '폰을 흔든 횟수로 겨뤄요. 아이폰은 시작 전에 "흔들기 켜기"를 눌러야 해요. 흔들기가 안 되는 기기는 버튼으로 참여해요.', rhythm: '징글벨에 맞춰 음표가 내려와요. 선에 닿는 순간 누르면 PERFECT! 콤보가 이어질수록 점수가 커져요. (15초 이상, 큰 화면 소리를 켜면 음악이 나와요)', mole: '3×3 구멍에서 두더지가 튀어나와요. 🐹 +10 · 🎅 +30 · 💣 -20. 갈수록 빨라져요.', gauge: '바늘이 초록 칸 가운데 올 때 멈추면 100점. 다섯 번 도전, 갈수록 빠르고 칸이 좁아져요. (15초 이상)', catch: '손가락으로 썰매를 끌어서 떨어지는 선물을 받아요. 🎁 +10 · ⭐ +30 · 🪨 석탄 -15.', quiz: '한 판에 한 문제씩 나가요. 맞히면 100점 + 빨리 낼수록 최대 50점. 문제 중에는 점수가 숨겨져요.' }[gm];
@@ -2710,7 +2815,7 @@ function renderAdmin() {
     $('#pinWarn').hidden = !pinDefault;
     const R = S.result, aw = R && S.awarded === R.roundId, r = S.round, t = now();
     let g;
-    if (!S.total) g = `① <b>큰 화면</b> 탭을 프로젝터에 띄워 QR로 입장을 받으세요.${S.joinOpen === false ? ' (지금 입장이 마감돼 있어요!)' : ''}`;
+    if (!S.total) g = `① 맨 위 <b>큰 화면</b>을 프로젝터에 띄워 QR로 입장을 받으세요.${S.joinOpen === false ? ' (지금 입장이 마감돼 있어요!)' : ''}`;
     else if (S.phase === 'battle' && r && t <= r.endAt + 4000) g = '⏳ 경기 중이에요. 끝나면 결과가 자동으로 떠요.';
     else if (S.match && S.match.done && R && R.final !== false && S.prizes.length && !aw) g = '🏆 최종 결과가 나왔어요. <b>3. 순위대로 지급!</b>을 누르세요.';
     else if (S.match && S.match.done) g = aw ? '🎁 시상까지 끝! <b>4. 추가 추첨</b>을 하거나 <b>기록 저장</b>으로 마무리하세요.' : '🏁 경기가 끝났어요. 시상하거나 <b>새 경기 시작</b>을 누르세요.';
@@ -2870,8 +2975,15 @@ async function act(a, btn) {
     else if (a === 'join') { st = await api('adminJoin', pin, S.joinOpen === false); toast(S.joinOpen === false ? '입장을 다시 열었어요.' : '입장을 마감했어요. 이미 들어온 사람만 다시 들어올 수 있어요.'); }
     else if (a === 'shuffle') { if (!btn.classList.contains('armed2')) { btn.classList.add('armed2'); btn.textContent = '정말 섞기'; setTimeout(() => { btn.classList.remove('armed2'); btn.textContent = '랜덤으로 다시 나누기'; }, 3500); btn.disabled = false; return; } st = await api('adminShuffle', pin); btn.classList.remove('armed2'); btn.textContent = '랜덤으로 다시 나누기'; toast(`모두를 ${UNIT()}에 고르게 다시 나눴어요.`); loadPeople(); }
     else if (a === 'cast') { st = await api('adminCast', pin, draftCast); toast('출연진을 저장했어요. 큰 화면에 곧 나타나요.'); }
-    else if (a === 'pin') { const v = $('#newPin').value.trim(); st = await api('adminPin', pin, v); pin = v; pinDefault = false; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} $('#newPin').value = ''; toast('진행 PIN을 바꿨어요. 잊지 않게 적어 두세요!'); }
+    else if (a === 'pin') { const v = $('#newPin').value.trim(); st = await api('adminPin', pin, v); pin = v; pinDefault = false; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} $('#newPin').value = ''; toast('관리자 PIN을 바꿨어요. 잊지 않게 적어 두세요!'); }
     else if (a === 'fmt') { const pts = $('#fP').value.split(/[,\s]+/).map(Number).filter(n => n >= 0 && isFinite(n)); if (!pts.length) throw new Error('등수별 점수를 적어 주세요.'); st = await api('adminFormat', pin, Number($('#fR').value), pts, $('#fT').value); toast('새 경기를 준비했어요.'); }
+    else if (a === 'plan') {
+      const v = btn.dataset.min; let at = 0;
+      if (v === 't') { const x = $('#planT').value.split(':'); if (x.length < 2) throw new Error('시작 시각을 골라 주세요.'); const d = new Date(); d.setHours(+x[0], +x[1], 0, 0); at = d.getTime() + off; if (at < now()) throw new Error('이미 지난 시각이에요.'); }
+      else if (+v) at = now() + v * 60000;
+      if (S.planAt === undefined) throw new Error('Code.gs를 새로 붙여 넣고 새 버전으로 배포해야 쓸 수 있어요.');
+      st = await api('adminPlan', pin, at); toast(at ? `${hhmm(at)} 시작으로 알렸어요.` : '시작 알림을 껐어요.');
+    }
     else if (a === 'lobby') st = await api('adminLobby', pin);
     else if (a === 'draw') st = await api('adminDraw', pin, $('#gsel').value, $('#dmode').value);
     else if (a === 'void') st = await api('adminVoid', pin);
@@ -3021,9 +3133,21 @@ function confetti() {
 }
 
 /* ---------- 이벤트 ---------- */
-document.querySelector('.tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  mode = b.dataset.m; store.set('gift.mode', mode); render();
+$('#abar').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setMode(b.dataset.m); });
+$('#aOut').addEventListener('click', () => { pin = ''; try { sessionStorage.removeItem('gift.pin'); } catch (x) {} adminBuilt = false; $('#admin').innerHTML = ''; setMode('play'); toast('관리자 화면에서 나왔어요.'); });
+$('#aIn').addEventListener('click', openLogin);
+$('#lgX').addEventListener('click', () => { $('#login').hidden = true; });
+$('#login').addEventListener('click', e => { if (e.target.id === 'login') $('#login').hidden = true; });
+$('#login').addEventListener('keydown', e => { if (e.key === 'Escape') $('#login').hidden = true; if (e.target.id === 'pin' && e.key === 'Enter') $('#pinGo').click(); });
+$('#lgS').addEventListener('click', () => setMode('screen'));
+$('#lgP').addEventListener('click', () => setMode('play'));
+$('#lgM').addEventListener('click', () => { $('#login').hidden = true; $('#mine').hidden = false; });
+$('#pinGo').addEventListener('click', async () => {
+  const v = $('#pin').value.trim(), b = $('#pinGo'); if (!v) return toast('관리자 PIN을 입력해 주세요.');
+  b.disabled = true;
+  try { const st = await api('adminCheck', v); pinDefault = !!st.pinDefault; quizText = st.quizText || ''; pin = v; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} apply(st); setMode('admin'); }
+  catch (x) { toast(errMsg(x)); }
+  b.disabled = false;
 });
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pickC = pickC === b.dataset.c && S.format.type === 'solo' ? '' : b.dataset.c; renderJoin(); });
 $('#go').addEventListener('click', async () => {
@@ -3034,13 +3158,15 @@ $('#go').addEventListener('click', async () => {
   try {
     const st = await api('join', name, pickC);
     me = { id: st.myId, name: st.me.name, cohort: st.me.cohort, won: st.me.won };
-    store.set('gift.me', JSON.stringify(me)); apply(st, true); vib(40);
+    store.set('gift.me', JSON.stringify(me)); apply(st, true); vib(40); scrollTo({ top: 0, behavior: 'smooth' });
     toast(S.autoTeam && me.cohort ? `${me.name} 님은 ${me.cohort}! 함께 힘내요 🎉` : `${me.cohort} ${me.name} 님, 환영해요!`);
   } catch (e) { toast(errMsg(e)); }
   $('#go').disabled = false;
 });
 $('#nm').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); });
-$('#mebox').addEventListener('click', e => { if (e.target.id === 'out') { me = null; store.set('gift.me', null); render(); } });
+$('#mebox').addEventListener('click', e => { const b = e.target.closest('#out'); if (!b) return;
+  if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '정말 바꿀까요?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = '이름 바꾸기'; } }, 3500); return; }   // 실수로 눌러 참가가 풀리지 않게 두 번
+  me = null; store.set('gift.me', null); $('#mebox').dataset.k = ''; render(); });
 $('#tap').addEventListener('pointerdown', e => {
   e.preventDefault();
   const r = S && S.round, t = now();
@@ -3054,12 +3180,6 @@ $('#admin').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.pzx !== undefined) { draftP.splice(+b.dataset.pzx, 1); draftP.forEach((z, i) => { z.place = i + 1; }); drawPz(); return; }
   if (b.dataset.x !== undefined) { draftC.splice(+b.dataset.x, 1); drawChips(); toast('삭제했어요. 설정 저장을 눌러야 반영돼요.'); return; }
-  if (b.id === 'pinGo') {
-    const v = $('#pin').value.trim();
-    try { const st = await api('adminCheck', v); pinDefault = !!st.pinDefault; quizText = st.quizText || ''; apply(st); pin = v; try { sessionStorage.setItem('gift.pin', v); } catch (x) {} render(); }
-    catch (x) { toast(errMsg(x)); }
-    return;
-  }
   if (b.dataset.scene !== undefined) return applyScene(+b.dataset.scene, b);
   if (b.dataset.kick !== undefined) return kick(b.dataset.kick, b);
   if (b.dataset.a) act(b.dataset.a, b);
@@ -3073,7 +3193,6 @@ $('#admin').addEventListener('change', async e => {
   if (e.target.id === 'autoT') { try { apply(await api('adminAuto', pin, e.target.checked)); toast(e.target.checked ? `이제 들어오는 사람은 ${UNIT()}가 자동으로 정해져요.` : `참가자가 ${J(UNIT(), '을', '를')} 직접 골라요.`); } catch (x) { toast(errMsg(x)); e.target.checked = !e.target.checked; } }
   if (e.target.dataset.ca) { const k = e.target.dataset.ca, j = +e.target.dataset.j; draftCast[k] = draftCast[k] || [-1, -1]; draftCast[k][j] = +e.target.value; }
 });
-$('#admin').addEventListener('keydown', e => { if (e.target.id === 'pin' && e.key === 'Enter') $('#pinGo').click(); });
 $('#fxX').addEventListener('click', () => { $('#fx').hidden = true; });
 $('#vic').addEventListener('click', e => { if (e.target.id === 'vx') closeVic(); if (e.target.id === 'vshot') saveShot(vicShot[0], vicShot[1]); });
 
